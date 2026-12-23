@@ -21,7 +21,21 @@
 #include "usb_otg.h"
 
 /* USER CODE BEGIN 0 */
+#include <stddef.h>
+#include <string.h>
 
+/* USB DMA cannot access DTCM. The linker offsets the handle by four bytes
+   so the Setup packets use a cache line separate from the HAL state. */
+_Static_assert((offsetof(PCD_HandleTypeDef, Setup) + 4U) % __SCB_DCACHE_LINE_SIZE == 0,
+               "Update USB PCD alignment in STM32H723xG_flash.ld");
+#if defined(__clang__)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wsection"
+#endif
+extern PCD_HandleTypeDef hpcd_USB_OTG_HS __attribute__((section(".axi_ram.usb_pcd")));
+#if defined(__clang__)
+#pragma clang diagnostic pop
+#endif
 /* USER CODE END 0 */
 
 PCD_HandleTypeDef hpcd_USB_OTG_HS;
@@ -31,7 +45,10 @@ PCD_HandleTypeDef hpcd_USB_OTG_HS;
 void MX_USB_OTG_HS_PCD_Init(void)
 {
   /* USER CODE BEGIN USB_OTG_HS_PCD_Init 0 */
-
+  /* The NOLOAD section is not cleared by startup. Publish the zeroed
+     Setup buffer before USB DMA can receive up to three 8-byte packets. */
+  memset(&hpcd_USB_OTG_HS, 0, sizeof(hpcd_USB_OTG_HS));
+  SCB_CleanInvalidateDCache_by_Addr(hpcd_USB_OTG_HS.Setup, sizeof(hpcd_USB_OTG_HS.Setup));
   /* USER CODE END USB_OTG_HS_PCD_Init 0 */
   /* USER CODE BEGIN USB_OTG_HS_Init 0 */
 
