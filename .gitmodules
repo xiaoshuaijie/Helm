@@ -1,3 +1,6 @@
 [submodule "Middlewares/Third_Party/LibXR"]
 	path = Middlewares/Third_Party/LibXR
 	url = https://github.com/xrobot-org/libxr.git
+[submodule "xrobot-skills"]
+	path = xrobot-skills
+	url = https://github.com/xrobot-org/xrobot-skills.git
