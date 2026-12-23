@@ -43,27 +43,30 @@ extern UART_HandleTypeDef huart7;
 extern UART_HandleTypeDef huart10;
 
 // DMA buffers (STM32H723VG: D-cache, 32-byte lines)
-alignas(32) static uint16_t adc1_buf[32];
-alignas(32) static uint8_t spi2_rx_buf[32];
-alignas(32) static uint8_t spi2_tx_buf[32];
-alignas(32) static uint8_t spi6_rx_buf[32];
-alignas(32) static uint8_t spi6_tx_buf[32];
-alignas(32) static uint8_t uart5_rx_buf[128];
-alignas(32) static uint8_t uart7_rx_buf[128];
-alignas(32) static uint8_t uart7_tx_buf[128];
-alignas(32) static uint8_t usart1_rx_buf[128];
-alignas(32) static uint8_t usart1_tx_buf[128];
-alignas(32) static uint8_t usart2_rx_buf[128];
-alignas(32) static uint8_t usart2_tx_buf[128];
-alignas(32) static uint8_t usart3_rx_buf[128];
-alignas(32) static uint8_t usart3_tx_buf[128];
-alignas(32) static uint8_t usart10_rx_buf[128];
-alignas(32) static uint8_t usart10_tx_buf[128];
-alignas(32) static uint8_t usb_otg_hs_ep0_in_buf[32];
-alignas(32) static uint8_t usb_otg_hs_ep0_out_buf[32];
-alignas(32) static uint8_t usb_otg_hs_ep1_in_buf[128];
-alignas(32) static uint8_t usb_otg_hs_ep1_out_buf[128];
-alignas(32) static uint8_t usb_otg_hs_ep2_in_buf[32];
+alignas(32) static uint16_t adc1_buf[32] __attribute__((section(".ram_d3")));
+alignas(32) static uint8_t spi2_rx_buf[32] __attribute__((section(".axi_ram")));
+alignas(32) static uint8_t spi2_tx_buf[32] __attribute__((section(".axi_ram")));
+alignas(32) static uint8_t spi6_rx_buf[32] __attribute__((section(".ram_d3")));
+alignas(32) static uint8_t spi6_tx_buf[32] __attribute__((section(".ram_d3")));
+alignas(32) static uint8_t uart5_rx_buf[128] __attribute__((section(".axi_ram")));
+alignas(32) static uint8_t uart7_rx_buf[128] __attribute__((section(".axi_ram")));
+alignas(32) static uint8_t uart7_tx_buf[128] __attribute__((section(".axi_ram")));
+alignas(32) static uint8_t usart1_rx_buf[128] __attribute__((section(".axi_ram")));
+alignas(32) static uint8_t usart1_tx_buf[128] __attribute__((section(".axi_ram")));
+alignas(32) static uint8_t usart2_rx_buf[128] __attribute__((section(".axi_ram")));
+alignas(32) static uint8_t usart2_tx_buf[128] __attribute__((section(".axi_ram")));
+alignas(32) static uint8_t usart3_rx_buf[128] __attribute__((section(".axi_ram")));
+alignas(32) static uint8_t usart3_tx_buf[128] __attribute__((section(".axi_ram")));
+alignas(32) static uint8_t usart10_rx_buf[128] __attribute__((section(".axi_ram")));
+alignas(32) static uint8_t usart10_tx_buf[128] __attribute__((section(".axi_ram")));
+alignas(32) static uint8_t usb_otg_hs_ep0_in_buf[32] __attribute__((section(".axi_ram")));
+alignas(32) static uint8_t usb_otg_hs_ep0_out_buf[32]
+    __attribute__((section(".axi_ram")));
+alignas(32) static uint8_t usb_otg_hs_ep1_in_buf[128]
+    __attribute__((section(".axi_ram")));
+alignas(32) static uint8_t usb_otg_hs_ep1_out_buf[128]
+    __attribute__((section(".axi_ram")));
+alignas(32) static uint8_t usb_otg_hs_ep2_in_buf[32] __attribute__((section(".axi_ram")));
 
 extern "C" void app_main(void)
 {
@@ -139,6 +142,15 @@ extern "C" void app_main(void)
   usb_otg_hs.Init(false);
   usb_otg_hs.Start(false);
 
+  // Terminal on usb_otg_hs_cdc
+  STDIO::read_ = usb_otg_hs_cdc.read_port_;
+  STDIO::write_ = usb_otg_hs_cdc.write_port_;
+  static RamFS ramfs("XRobot");
+  static Terminal<32, 32, 5, 5> terminal(ramfs);
+  static auto terminal_task = Timer::CreateTask(terminal.TaskFun, &terminal, 10);
+  Timer::Add(terminal_task);
+  Timer::Start(terminal_task);
+
   // Hardware registration
   XR_REGISTER(power_manager, LibXR::PowerManager);
 
@@ -185,6 +197,10 @@ extern "C" void app_main(void)
   XR_REGISTER(fdcan1, LibXR::FDCAN);
   XR_REGISTER(fdcan2, LibXR::FDCAN);
   XR_REGISTER(fdcan3, LibXR::FDCAN);
+
+  XR_REGISTER(ramfs, LibXR::RamFS);
+
+  XR_REGISTER(terminal, LibXR::Terminal<32, 32, 5, 5>);
 
   /* User Code Begin 3 */
   /* User Code End 3 */
