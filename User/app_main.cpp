@@ -3,11 +3,13 @@
 #include "app_main.h"
 
 #include "cdc_uart.hpp"
+#include "flash_map.hpp"
 #include "libxr.hpp"
 #include "main.h"
 #include "stm32_adc.hpp"
 #include "stm32_canfd.hpp"
 #include "stm32_dac.hpp"
+#include "stm32_flash.hpp"
 #include "stm32_gpio.hpp"
 #include "stm32_power.hpp"
 #include "stm32_pwm.hpp"
@@ -20,6 +22,8 @@
 using namespace LibXR;
 
 /* User Code Begin 1 */
+#include "imu_heater_pwm.hpp"
+#include "steer_can.hpp"
 /* User Code End 1 */
 
 extern ADC_HandleTypeDef hadc1;
@@ -70,7 +74,10 @@ alignas(32) static uint8_t usb_otg_hs_ep2_in_buf[32] __attribute__((section(".ax
 
 extern "C" void app_main(void)
 {
-  /* User Code Begin 2 */
+/* User Code Begin 2 */
+#ifdef __HAL_DBGMCU_FREEZE_TIM8
+  __HAL_DBGMCU_FREEZE_TIM8();
+#endif
   /* User Code End 2 */
 
   // Timebase and platform
@@ -151,6 +158,10 @@ extern "C" void app_main(void)
   Timer::Add(terminal_task);
   Timer::Start(terminal_task);
 
+  // Flash and database
+  static STM32Flash flash(FLASH_REGIONS, FLASH_REGION_NUMBER);
+  static DatabaseRaw<32> database(flash);
+
   // Hardware registration
   XR_REGISTER(power_manager, LibXR::PowerManager);
 
@@ -202,7 +213,14 @@ extern "C" void app_main(void)
 
   XR_REGISTER(terminal, LibXR::Terminal<32, 32, 5, 5>);
 
+  XR_REGISTER(database, LibXR::Database);
+
   /* User Code Begin 3 */
+  static ImuHeaterPWM imu_heater_pwm(pwm_tim8_ch3n, adc1_adc_channel_4);
+  XR_REGISTER(imu_heater_pwm, LibXR::PWM);
+
+  static SteerCAN can1_steer(can1, Helm::STEER_ZERO_ENC);
+  XR_REGISTER(can1_steer, LibXR::CAN);
   /* User Code End 3 */
   XROBOT_MAIN();
 }
