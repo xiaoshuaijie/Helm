@@ -1,3 +1,9 @@
 sources:
   - url: https://xrobot.work/xrobot-modules/index.yaml
     priority: 0
+  - url: https://qdu-robomaster.github.io/qdu-future-modules/index.yaml
+    priority: 0
+  - url: https://scnu-vanguard.github.io/vanguard-modules/index.yaml
+    priority: 0
+  - url: https://github.com/xiaoshuaijie/jie-modules.git
+    priority: 0
