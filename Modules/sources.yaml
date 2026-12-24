@@ -5,5 +5,5 @@ sources:
     priority: 0
   - url: https://scnu-vanguard.github.io/vanguard-modules/index.yaml
     priority: 0
-  - url: https://github.com/xiaoshuaijie/jie-modules.git
+  - url: https://xiaoshuaijie.github.io/jie-modules/index.yaml
     priority: 0

@@ -1,2 +1,9 @@
 xrobot: 1.0.1
-modules: []
+modules:
+  - xrobot-org/BMI088@same-or-dev
+  - xrobot-org/TiltAHRS@same-or-dev
+  - QDU-Robomaster/DR16@same-or-dev
+  - QDU-Robomaster/CMD@same-or-dev
+  - QDU-Robomaster/Motor@same-or-dev
+  - QDU-Robomaster/RMMotor@same-or-dev
+  - QDU-Robomaster/EventBinder@same-or-dev

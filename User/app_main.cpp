@@ -82,7 +82,7 @@ extern "C" void app_main(void)
 
   // Timebase and platform
   static STM32TimerTimebase timebase(&htim4);
-  PlatformInit(static_cast<uint32_t>(Thread::Priority::MEDIUM), 1024);
+  PlatformInit(static_cast<uint32_t>(Thread::Priority::MEDIUM), 4096);
   static STM32PowerManager power_manager;
 
   // GPIO

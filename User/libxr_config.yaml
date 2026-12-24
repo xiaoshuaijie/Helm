@@ -84,6 +84,6 @@ Terminal:
   max_history_number: 5
   run_as_thread: false
 database:
-  enable: false
-  block_size: auto
+  enable: true
+  block_size: 32
 SYSTEM: FreeRTOS
