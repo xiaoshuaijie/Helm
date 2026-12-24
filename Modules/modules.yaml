@@ -7,3 +7,10 @@ modules:
   - QDU-Robomaster/Motor@same-or-dev
   - QDU-Robomaster/RMMotor@same-or-dev
   - QDU-Robomaster/EventBinder@same-or-dev
+  - SCNU-Vanguard/VanguardDMMotor@same-or-dev
+  - QDU-Robomaster/Chassis@same-or-dev
+  - QDU-Robomaster/Gimbal@same-or-dev
+  - QDU-Robomaster/InfantryLauncher@same-or-dev
+  - QDU-Robomaster/Referee@same-or-dev
+  - xrobot-org/SharedTopic@same-or-dev
+  - xrobot-org/BuzzerAlarm@same-or-dev

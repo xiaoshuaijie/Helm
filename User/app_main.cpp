@@ -22,6 +22,7 @@
 using namespace LibXR;
 
 /* User Code Begin 1 */
+#include "debug/rtt_uart.hpp"
 #include "imu_heater_pwm.hpp"
 #include "steer_can.hpp"
 /* User Code End 1 */
@@ -74,7 +75,7 @@ alignas(32) static uint8_t usb_otg_hs_ep2_in_buf[32] __attribute__((section(".ax
 
 extern "C" void app_main(void)
 {
-/* User Code Begin 2 */
+  /* User Code Begin 2 */
 #ifdef __HAL_DBGMCU_FREEZE_TIM8
   __HAL_DBGMCU_FREEZE_TIM8();
 #endif
@@ -149,15 +150,6 @@ extern "C" void app_main(void)
   usb_otg_hs.Init(false);
   usb_otg_hs.Start(false);
 
-  // Terminal on usb_otg_hs_cdc
-  STDIO::read_ = usb_otg_hs_cdc.read_port_;
-  STDIO::write_ = usb_otg_hs_cdc.write_port_;
-  static RamFS ramfs("XRobot");
-  static Terminal<32, 32, 5, 5> terminal(ramfs);
-  static auto terminal_task = Timer::CreateTask(terminal.TaskFun, &terminal, 10);
-  Timer::Add(terminal_task);
-  Timer::Start(terminal_task);
-
   // Flash and database
   static STM32Flash flash(FLASH_REGIONS, FLASH_REGION_NUMBER);
   static DatabaseRaw<32> database(flash);
@@ -209,13 +201,28 @@ extern "C" void app_main(void)
   XR_REGISTER(fdcan2, LibXR::FDCAN);
   XR_REGISTER(fdcan3, LibXR::FDCAN);
 
-  XR_REGISTER(ramfs, LibXR::RamFS);
-
-  XR_REGISTER(terminal, LibXR::Terminal<32, 32, 5, 5>);
-
   XR_REGISTER(database, LibXR::Database);
 
   /* User Code Begin 3 */
+  static Debug::RttUart rtt0(0, 0, 128, 512, 8,
+                             Debug::RttUart::TxFullPolicy::DROP_ON_FULL,
+                             Debug::RttUart::IsrTxPolicy::DEFER_TO_POLL);
+  static auto rtt_poll = Timer::CreateTask(Debug::RttUart::PollTask, &rtt0, 1);
+  Timer::Start(rtt_poll);
+  Timer::Add(rtt_poll);
+
+  STDIO::read_ = rtt0.read_port_;
+  STDIO::write_ = rtt0.write_port_;
+  static RamFS ramfs("XRobot");
+  static Terminal<32, 32, 5, 5> terminal(ramfs);
+  static Thread term_thread;
+  term_thread.Create(&terminal, terminal.ThreadFun, "terminal", 2048,
+                     Thread::Priority::MEDIUM);
+
+  XR_REGISTER(rtt0, LibXR::UART);
+  XR_REGISTER(ramfs, LibXR::RamFS);
+  XR_REGISTER(terminal, LibXR::Terminal<32, 32, 5, 5>);
+
   static ImuHeaterPWM imu_heater_pwm(pwm_tim8_ch3n, adc1_adc_channel_4);
   XR_REGISTER(imu_heater_pwm, LibXR::PWM);
 

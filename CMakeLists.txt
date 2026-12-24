@@ -67,5 +67,17 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
     # Add user defined libraries
 )
 
+# RTT channel 0 uses the default .bss in non-cacheable DTCMRAM.
+set(LIBXR_RTT_ENABLE ON)
+set(LIBXR_RTT_UP0_BUFFER_SIZE 1024)
+set(LIBXR_RTT_DOWN0_BUFFER_SIZE 128)
+set(LIBXR_RTT_ENABLE_CACHE_OPS OFF)
+
 # Add LibXR
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/LibXR.CMake)
+
+if(NOT EXISTS "${LIBXR_SOURCE_DIR}/src/driver/debug/rtt_uart.hpp")
+    message(FATAL_ERROR
+        "LibXR v2.0.1 needs the RTT backport. Run from the project root:\n"
+        "git -C Middlewares/Third_Party/LibXR apply ../../../patches/libxr-v2.0.1-rtt.patch")
+endif()
