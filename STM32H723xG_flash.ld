@@ -253,6 +253,10 @@ SECTIONS
   {
     . = ALIGN(4);
     *(.axi_ram)
+    /* Match the Setup offset assertion in usb_otg.c. Keep USB DMA setup
+       packets on a cache line separate from the preceding HAL state. */
+    . = ALIGN(32) + 4;
+    *(.axi_ram.usb_pcd)
     *(.axi_ram*)
     . = ALIGN(4);
   } >RAM_D1
