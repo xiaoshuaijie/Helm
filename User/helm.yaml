@@ -1,3 +1,5 @@
+# XRobot 用单引号标记 C++ 表达式，双引号标记字符串。
+# prettier-ignore
 modules:
   - module: xrobot-org/BuzzerAlarm
     id: buzzer
@@ -21,7 +23,7 @@ modules:
       - param:
           task_stack_depth_uart: 2048
           thread_priority_uart: LibXR::Thread::Priority::HIGH
-  # CAN2 驱动组 0x200，槽位 0..3 与轮位索引一致。
+  # CAN2 驱动组 0x200，ID 1..4 依次为 FL / FR / RR / RL。
   - module: QDU-Robomaster/RMMotor
     id: motor_drive_0
     args:
@@ -54,7 +56,7 @@ modules:
           model: RMMotor::Model::MOTOR_M3508
           reverse: true
           feedback_id: 0x204
-  # CAN1 旧版 GM6020，0x205..0x208 依次占用 0x1FF 电压帧的四个槽位（±30000）。零点由 Helm 处理。
+  # CAN1 舵向组 0x1FF，ID 1..4 依次为 FL / FR / RR / RL。反向后的零点见 Helm.hpp 的 zero_[4]。
   - module: xiaoshuaijie/RMMotorAncient
     id: motor_steer_0
     args:
@@ -87,52 +89,41 @@ modules:
           model: RMMotorAncient::Model::MOTOR_GM6020
           reverse: false
           feedback_id: 0x208
-  # 双轴达妙电机沿用 MC02 的总线、ID 和 MIT 量程，需按实物确认。
-  - module: SCNU-Vanguard/VanguardDMMotor
+  # CAN1 Yaw，ID 5，使用 0x2FF 电压帧。
+  - module: xiaoshuaijie/RMMotorAncient
     id: motor_yaw
     args:
       - can_bus: can1
       - param:
-          can_id: 1
-          feedback_id: 0x11
+          model: RMMotorAncient::Model::MOTOR_GM6020
           reverse: false
-          p_max: 3.14159265f
-          v_max: 10.0f
-          t_max: 10.0f
-          kp_max: 500.0f
-          kd_max: 5.0f
-          timeout_ms: 200
-  - module: SCNU-Vanguard/VanguardDMMotor
+          feedback_id: 0x209
+  # CAN3 Pitch 与左右摩擦轮共用 0x1FF，必须由同一驱动合帧，分别占槽 1、2、3。
+  - module: xiaoshuaijie/RMMotorAncient
     id: motor_pit
     args:
-      - can_bus: can2
+      - can_bus: can3
       - param:
-          can_id: 5
-          feedback_id: 0x15
+          model: RMMotorAncient::Model::MOTOR_GM6020
           reverse: false
-          p_max: 3.14159265f
-          v_max: 10.0f
-          t_max: 10.0f
-          kp_max: 500.0f
-          kd_max: 5.0f
-          timeout_ms: 200
-  # xuedi/steer 工程使用 CAN3 双摩擦轮、CAN2 拨弹。
-  - module: QDU-Robomaster/RMMotor
+          feedback_id: 0x206
+  - module: xiaoshuaijie/RMMotorAncient
     id: motor_fric_0
     args:
       - can_bus: can3
       - param:
-          model: RMMotor::Model::MOTOR_M3508
+          model: RMMotorAncient::Model::MOTOR_M3508
           reverse: false
           feedback_id: 0x207
-  - module: QDU-Robomaster/RMMotor
+  - module: xiaoshuaijie/RMMotorAncient
     id: motor_fric_1
     args:
       - can_bus: can3
       - param:
-          model: RMMotor::Model::MOTOR_M3508
+          model: RMMotorAncient::Model::MOTOR_M3508
           reverse: true
           feedback_id: 0x208
+  # CAN2 拨弹，ID 6，控制帧 0x1FF，沿用发射模块的动态相对零点。
   - module: QDU-Robomaster/RMMotor
     id: motor_trig
     args:
@@ -255,15 +246,16 @@ modules:
           pid_yaw_omega: '{1.0f, 0.71f, 4.5f, 0.0f, 0.333f, 2.2f, false}'
           pid_pit_angle: '{1.0f, 8.0f, 0.0f, 0.0f, 0.0f, 10.0f, false}'
           pid_pit_omega: '{1.0f, 0.35f, 1.5f, 0.0f, 0.357f, 2.5f, false}'
-          pit_max_angle: 0.11f
-          pit_min_angle: -0.35f
+          # 俯仰限位和两轴零点均为电机绝对角（rad）。
+          pit_max_angle: 4.88879681
+          pit_min_angle: 3.847224
           pit_lc: 0.0f
           pit_theta: 0.0f
           yaw_k: 0.0f
           j_pit: 0.0f
           j_yaw: 0.0f
-          pit_zero: 0.0f
-          yaw_zero: 0.0f
+          pit_zero: 4.23302031
+          yaw_zero: 1.77865076
           patrol_range: 0.0f
           patrol_omega: 0.0f
           reverse_flag: false
@@ -358,7 +350,7 @@ modules:
       - uart_name: "usb_otg_hs_cdc2"
       - buffer_size: 512
       - topic_configs: '{"radar_ref"}'
-  # DR16 左上停机，左中独立，左下小陀螺（旋转量由右摇杆给出）。
+  # DR16 左上停机，左中跟随，左下小陀螺（旋转量由右摇杆给出）。
   # 遥控上下线均先放松，恢复连接后重新拨档。当前不绑定发射使能。
   - module: QDU-Robomaster/EventBinder
     id: event_binder
@@ -371,7 +363,7 @@ modules:
           - '{"launcher", launcher}'
       - event_binding_groups:
           - '{{{"dr16", DR16::SwitchPos::DR16_SW_L_POS_TOP, "chassis", Chassis<Helm>::ChassisMode::RELAX}, {"dr16", DR16::SwitchPos::DR16_SW_L_POS_TOP, "gimbal", GimbalEvent::SET_MODE_RELAX}, {"dr16", DR16::SwitchPos::DR16_SW_L_POS_TOP, "launcher", InfantryLauncher::LauncherEvent::SET_FRICMODE_RELAX}}}'
-          - '{{{"dr16", DR16::SwitchPos::DR16_SW_L_POS_MID, "cmd", CMD::Mode::CMD_OP_CTRL}, {"dr16", DR16::SwitchPos::DR16_SW_L_POS_MID, "chassis", Chassis<Helm>::ChassisMode::INDEPENDENT}}}'
+          - '{{{"dr16", DR16::SwitchPos::DR16_SW_L_POS_MID, "cmd", CMD::Mode::CMD_OP_CTRL}, {"dr16", DR16::SwitchPos::DR16_SW_L_POS_MID, "chassis", Chassis<Helm>::ChassisMode::FOLLOW}}}'
           - '{{{"dr16", DR16::SwitchPos::DR16_SW_L_POS_BOT, "cmd", CMD::Mode::CMD_OP_CTRL}, {"dr16", DR16::SwitchPos::DR16_SW_L_POS_BOT, "chassis", Chassis<Helm>::ChassisMode::ROTOR}}}'
 settings:
   monitor_sleep_ms: 1000

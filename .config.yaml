@@ -294,7 +294,7 @@ Peripherals:
       DMA_TX: ENABLE
       DMA_TX_TYPE: DMA
     USART2:
-      BaudRate: 921600
+      BaudRate: 2000000
       Mode: Asynchronous
       dma:
         dma_rx:
@@ -330,7 +330,7 @@ Peripherals:
       DMA_TX: ENABLE
       DMA_TX_TYPE: DMA
     USART3:
-      BaudRate: 921600
+      BaudRate: 2000000
       Mode: Asynchronous
       dma:
         dma_rx:
