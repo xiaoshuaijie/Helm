@@ -3,21 +3,25 @@ DAC:
   dac1:
     init_voltage: 0.0
     vref: 3.3
+# RTT0、RamFS 和终端线程由 app_main.cpp 的 User Code 3 创建。
 terminal_source: ""
 software_timer:
   priority: 2
   stack_depth: 4096
 SPI:
+  # BMI088 使用 SPI2，短寄存器访问走轮询。
   spi2:
     tx_buffer_size: 32
     rx_buffer_size: 32
     dma_section: ".axi_ram"
     dma_enable_min_size: 3
+  # SPI6 只有 TX BDMA，LibXR 6.0.1 使用轮询。
   spi6:
     tx_buffer_size: 32
     rx_buffer_size: 32
     dma_section: ".ram_d3"
 USART:
+  # DR16 使用 UART5，CubeMX 配置为只接收。
   uart5:
     tx_buffer_size: 128
     rx_buffer_size: 128
@@ -28,9 +32,10 @@ USART:
     rx_buffer_size: 128
     dma_section: ".axi_ram"
     tx_queue_size: 5
+  # 为 Referee 预留 256 字节帧。STM32UART 的写队列容量为 TX 缓冲区的一半。
   usart1:
-    tx_buffer_size: 128
-    rx_buffer_size: 128
+    tx_buffer_size: 512
+    rx_buffer_size: 512
     dma_section: ".axi_ram"
     tx_queue_size: 5
   usart10:
@@ -49,33 +54,40 @@ USART:
     dma_section: ".axi_ram"
     tx_queue_size: 5
 ADC:
+  # ADC1 由 DMA1 循环采样，通道 4 供 IMU 加热限功率使用。
   adc1:
-    buffer_size: 32
-    dma_section: ".ram_d3"
+    buffer_size: 128
+    dma_section: ".axi_ram"
     vref: 3.3
 FDCAN:
+  # CAN1 舵向，CAN2 驱动。队列深度沿用 MC02 参考配置。
   fdcan1:
-    queue_size: 5
+    queue_size: 16
   fdcan2:
-    queue_size: 5
+    queue_size: 16
   fdcan3:
-    queue_size: 5
+    queue_size: 24
 USB:
   usb_otg_hs:
     enable: true
-    ep0_packet_size: 8
+    ep0_packet_size: 64
     tx_buffer_size: 128
     rx_buffer_size: 128
-    rx_fifo_size: 256
-    tx_fifo_size: 128
+    rx_fifo_size: 512
+    tx_fifo_size: 256
     dma_section: ".axi_ram"
+    # 保留原 CDC，第二路 usb_otg_hs_cdc2 供 SharedTopic 使用。
     cdc:
     - {tx_fifo_size: 128, rx_fifo_size: 128, queue_size: 3}
+    - tx_fifo_size: 256
+      rx_fifo_size: 512
+      queue_size: 8
+      interface: SharedTopic
     vid: 7504
     pid: 24985
-    bcd: 256
+    bcd: 512
     manufacturer: XRobot
-    product: STM32 XRUSB USB_OTG_HS CDC Demo
+    product: XRobot Helm
     serial: XRUSB-DEMO-
 Terminal:
   read_buff_size: 32

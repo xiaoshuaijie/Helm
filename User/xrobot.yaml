@@ -1,12 +1,11 @@
-constexpr_includes:
-  - <array>
-constexpr_namespace: Helm
-constexprs:
-  # 顺时针 FL / FR / RR / RL。四轮朝 +X 时的原始编码器读数（0..8191）。
-  STEER_ZERO_ENC:
-    type: std::array<uint16_t, 4>
-    value: '{4747U, 1995U, 2030U, 3982U}'
 modules:
+  - module: xrobot-org/BuzzerAlarm
+    id: buzzer
+    args:
+      - pwm: pwm_tim12_ch2
+      - alarm_freq: 1500
+      - alarm_duration: 300
+      - alarm_delay: 300
   - module: QDU-Robomaster/CMD
     id: cmd
     args:
@@ -55,48 +54,119 @@ modules:
           model: RMMotor::Model::MOTOR_M3508
           reverse: true
           feedback_id: 0x204
-  # CAN1 舵向组 0x1FF（电压 ±30000）。can1_steer 先扣除零点，RMMotor 再反向。
-  - module: QDU-Robomaster/RMMotor
+  # CAN1 旧版 GM6020，0x205..0x208 依次占用 0x1FF 电压帧的四个槽位（±30000）。零点由 Helm 处理。
+  - module: xiaoshuaijie/RMMotorAncient
     id: motor_steer_0
     args:
-      - can_bus: can1_steer
+      - can_bus: can1
       - param:
-          model: RMMotor::Model::MOTOR_GM6020
-          reverse: true
+          model: RMMotorAncient::Model::MOTOR_GM6020
+          reverse: false
           feedback_id: 0x205
-  - module: QDU-Robomaster/RMMotor
+  - module: xiaoshuaijie/RMMotorAncient
     id: motor_steer_1
     args:
-      - can_bus: can1_steer
+      - can_bus: can1
       - param:
-          model: RMMotor::Model::MOTOR_GM6020
-          reverse: true
+          model: RMMotorAncient::Model::MOTOR_GM6020
+          reverse: false
           feedback_id: 0x206
-  - module: QDU-Robomaster/RMMotor
+  - module: xiaoshuaijie/RMMotorAncient
     id: motor_steer_2
     args:
-      - can_bus: can1_steer
+      - can_bus: can1
       - param:
-          model: RMMotor::Model::MOTOR_GM6020
-          reverse: true
+          model: RMMotorAncient::Model::MOTOR_GM6020
+          reverse: false
           feedback_id: 0x207
-  - module: QDU-Robomaster/RMMotor
+  - module: xiaoshuaijie/RMMotorAncient
     id: motor_steer_3
     args:
-      - can_bus: can1_steer
+      - can_bus: can1
       - param:
-          model: RMMotor::Model::MOTOR_GM6020
+          model: RMMotorAncient::Model::MOTOR_GM6020
+          reverse: false
+          feedback_id: 0x208
+  # 双轴达妙电机沿用 MC02 的总线、ID 和 MIT 量程，需按实物确认。
+  - module: SCNU-Vanguard/VanguardDMMotor
+    id: motor_yaw
+    args:
+      - can_bus: can1
+      - param:
+          can_id: 1
+          feedback_id: 0x11
+          reverse: false
+          p_max: 3.14159265f
+          v_max: 10.0f
+          t_max: 10.0f
+          kp_max: 500.0f
+          kd_max: 5.0f
+          timeout_ms: 200
+  - module: SCNU-Vanguard/VanguardDMMotor
+    id: motor_pit
+    args:
+      - can_bus: can2
+      - param:
+          can_id: 5
+          feedback_id: 0x15
+          reverse: false
+          p_max: 3.14159265f
+          v_max: 10.0f
+          t_max: 10.0f
+          kp_max: 500.0f
+          kd_max: 5.0f
+          timeout_ms: 200
+  # xuedi/steer 工程使用 CAN3 双摩擦轮、CAN2 拨弹。
+  - module: QDU-Robomaster/RMMotor
+    id: motor_fric_0
+    args:
+      - can_bus: can3
+      - param:
+          model: RMMotor::Model::MOTOR_M3508
+          reverse: false
+          feedback_id: 0x207
+  - module: QDU-Robomaster/RMMotor
+    id: motor_fric_1
+    args:
+      - can_bus: can3
+      - param:
+          model: RMMotor::Model::MOTOR_M3508
           reverse: true
           feedback_id: 0x208
-  # 中、下档均使用 DR16。上档停机、正常和小陀螺的运动控制需由底盘控制器实现。
-  - module: QDU-Robomaster/EventBinder
-    id: event_binder
+  - module: QDU-Robomaster/RMMotor
+    id: motor_trig
     args:
-      - modules:
-          - '{"dr16", dr16}'
-          - '{"cmd", cmd}'
-      - event_binding_groups:
-          - '{{{"dr16", DR16::SwitchPos::DR16_SW_L_POS_MID, "cmd", CMD::Mode::CMD_OP_CTRL}, {"dr16", DR16::SwitchPos::DR16_SW_L_POS_BOT, "cmd", CMD::Mode::CMD_OP_CTRL}}}'
+      - can_bus: can2
+      - param:
+          model: RMMotor::Model::MOTOR_M2006
+          reverse: false
+          feedback_id: 0x206
+  - module: QDU-Robomaster/Referee
+    id: referee
+    args:
+      - uart: usart1
+      - cmd: '&cmd'
+      - param:
+          task_stack_depth_uart: 2048
+          baudrate: 115200
+          referee_chassis_tp_name: "chassis_ref"
+          referee_launcher_tp_name: "launcher_ref"
+          referee_robot_game_tp_name: "robot_game_ref"
+          referee_radar_tp_name: "radar_ref"
+          thread_priority_uart: LibXR::Thread::Priority::MEDIUM
+  - module: QDU-Robomaster/SuperPower
+    id: superpower
+    args:
+      - can_bus: can1
+      - chassis_ref_topic_name: "chassis_ref"
+  - module: QDU-Robomaster/PowerControl
+    id: power_control
+    args:
+      - super_power: superpower
+      - is_helm: true
+      - chassis_static_power_loss: 3.5f
+      - motor_count_3508: 4
+      - motor_count_6020: 4
   # BMI088 初始化会等待芯片响应，放在遥控与电机反馈注册之后。
   - module: xrobot-org/BMI088
     id: bmi088
@@ -142,5 +212,138 @@ modules:
           euler_topic_name: "chassis_euler"
           gyro_corr_topic_name: ""
           task_stack_depth: 2048
+  # Gimbal 创建 yawmotor_angle，必须早于 Helm。沿用板载 IMU 的话题名。
+  # 未核实 IMU 安装位置、两个机械零点和限位前，事件表保持云台放松。
+  - module: QDU-Robomaster/Gimbal
+    id: gimbal
+    args:
+      - cmd: cmd
+      - motor_pit: motor_pit
+      - motor_yaw: motor_yaw
+      - referee: '&referee'
+      - param:
+          task_stack_depth: 3072
+          pid_yaw_angle: '{1.0f, 12.0f, 0.0f, 0.004f, 0.0f, 10.0f, true}'
+          pid_yaw_omega: '{1.0f, 0.71f, 4.5f, 0.0f, 0.333f, 2.2f, false}'
+          pid_pit_angle: '{1.0f, 8.0f, 0.0f, 0.0f, 0.0f, 10.0f, false}'
+          pid_pit_omega: '{1.0f, 0.35f, 1.5f, 0.0f, 0.357f, 2.5f, false}'
+          pit_max_angle: 0.11f
+          pit_min_angle: -0.35f
+          pit_lc: 0.0f
+          pit_theta: 0.0f
+          yaw_k: 0.0f
+          j_pit: 0.0f
+          j_yaw: 0.0f
+          pit_zero: 0.0f
+          yaw_zero: 0.0f
+          patrol_range: 0.0f
+          patrol_omega: 0.0f
+          reverse_flag: false
+          thread_priority: LibXR::Thread::Priority::HIGH
+          euler_topic_name: "chassis_euler"
+          gyro_topic_name: "chassis_gyro"
+          gimbal_cmd_topic_name: "gimbal_cmd"
+  # Helm.hpp 的 0..3 为 RL / RR / FR / FL，驱动和舵向必须成对重排。
+  - module: QDU-Robomaster/Chassis
+    id: chassis
+    template_args:
+      - Helm
+    args:
+      - motor_wheel_0: motor_drive_3
+      - motor_wheel_1: motor_drive_2
+      - motor_wheel_2: motor_drive_1
+      - motor_wheel_3: motor_drive_0
+      - motor_steer_0: '&motor_steer_3'
+      - motor_steer_1: '&motor_steer_2'
+      - motor_steer_2: '&motor_steer_1'
+      - motor_steer_3: '&motor_steer_0'
+      - cmd: cmd
+      - power_control: power_control
+      - referee: referee
+      - task_stack_depth: 4096
+      - param:
+          chassis_param:
+            wheel_radius: 0.0525f
+            wheel_to_center: 0.224244f
+            gravity_height: 0.0f
+            reduction_ratio: 19.2032f
+            wheel_resistance: 0.0f
+            error_compensation: 0.0f
+            gravity: 0.0f
+            length: 0.3171285f
+            width: 0.3171285f
+            rotor_speed_scale: 1.0f
+            rotor_omega_min_scale: 0.55f
+            rotor_buffer_low_j: 35.0f
+            rotor_buffer_high_j: 70.0f
+            rotor_scale_lpf_alpha: 0.2f
+          pid_follow: '{1.0f, 0.477f, 0.0f, 0.0f, 0.0f, 0.5f, true}'
+          pid_velocity_x: '{}'
+          pid_velocity_y: '{}'
+          pid_omega: '{}'
+          # 由原舵轮工程的 RPM / 角度 / 电压参数换算，首轮联调收紧输出限幅。
+          pid_wheel_speed_0: '{1.0f, 0.00366f, 0.00732f, 0.0f, 1.0f, 2.0f, false}'
+          pid_wheel_speed_1: '{1.0f, 0.00366f, 0.00732f, 0.0f, 1.0f, 2.0f, false}'
+          pid_wheel_speed_2: '{1.0f, 0.00366f, 0.00732f, 0.0f, 1.0f, 2.0f, false}'
+          pid_wheel_speed_3: '{1.0f, 0.00366f, 0.00732f, 0.0f, 1.0f, 2.0f, false}'
+          pid_steer_angle_0: '{1.0f, 72.0f, 0.0f, 0.0f, 0.0f, 15.0f, true}'
+          pid_steer_angle_1: '{1.0f, 72.0f, 0.0f, 0.0f, 0.0f, 15.0f, true}'
+          pid_steer_angle_2: '{1.0f, 72.0f, 0.0f, 0.0f, 0.0f, 15.0f, true}'
+          pid_steer_angle_3: '{1.0f, 72.0f, 0.0f, 0.0f, 0.0f, 15.0f, true}'
+          pid_steer_speed_0: '{1.0f, 0.092f, 0.0283f, 0.0f, 0.3f, 0.9f, false}'
+          pid_steer_speed_1: '{1.0f, 0.092f, 0.0283f, 0.0f, 0.3f, 0.9f, false}'
+          pid_steer_speed_2: '{1.0f, 0.092f, 0.0283f, 0.0f, 0.3f, 0.9f, false}'
+          pid_steer_speed_3: '{1.0f, 0.092f, 0.0283f, 0.0f, 0.3f, 0.9f, false}'
+          thread_priority: LibXR::Thread::Priority::HIGH
+          chassis_cmd_topic_name: "chassis_cmd"
+          chassis_ref_topic_name: "chassis_ref"
+          gimbal_euler_topic_name: "chassis_euler"
+  - module: QDU-Robomaster/InfantryLauncher
+    id: launcher
+    args:
+      - motor_fric_0: motor_fric_0
+      - motor_fric_1: motor_fric_1
+      - motor_trig: motor_trig
+      - cmd: cmd
+      - referee: '&referee'
+      - param:
+          task_stack_depth: 4096
+          pid_param_trig_angle: '{1.0f, 4000.0f, 0.0f, 0.0f, 0.0f, 4000.0f, false}'
+          pid_param_trig_speed: '{1.0f, 0.0012f, 0.0005f, 0.0f, 1.0f, 1.0f, false}'
+          pid_param_fric_speed_0: '{1.0f, 0.002f, 0.0f, 0.0f, 0.0f, 1.0f, false}'
+          pid_param_fric_speed_1: '{1.0f, 0.002f, 0.0f, 0.0f, 0.0f, 1.0f, false}'
+          launcher_param:
+            fric1_setpoint_speed: 6500.0f
+            target_bullet_speed: 25.0f
+            bullet_speed_tolerance: 1.5f
+            trig_gear_ratio: 36.0f
+            num_trig_tooth: 10
+          thread_priority: LibXR::Thread::Priority::HIGH
+          launcher_cmd_topic_name: "launcher_cmd"
+          launcher_ref_topic_name: "launcher_ref"
+  # 当前没有 HostData，CDC2 仅接收 Referee 已创建的多发布者雷达话题。
+  - module: xrobot-org/SharedTopic
+    id: sharedtopic
+    args:
+      - uart: usb_otg_hs_cdc2
+      - ramfs: ramfs
+      - uart_name: "usb_otg_hs_cdc2"
+      - buffer_size: 512
+      - topic_configs: '{"radar_ref"}'
+  # DR16 左上停机，左中独立，左下小陀螺（旋转量由右摇杆给出）。
+  # 遥控上下线均先放松，恢复连接后重新拨档。当前不绑定发射使能。
+  - module: QDU-Robomaster/EventBinder
+    id: event_binder
+    args:
+      - modules:
+          - '{"dr16", dr16}'
+          - '{"cmd", cmd}'
+          - '{"chassis", chassis}'
+          - '{"gimbal", gimbal}'
+          - '{"launcher", launcher}'
+      - event_binding_groups:
+          - '{{{"dr16", DR16::SwitchPos::DR16_SW_L_POS_TOP, "chassis", Chassis<Helm>::ChassisMode::RELAX}, {"dr16", DR16::SwitchPos::DR16_SW_L_POS_TOP, "gimbal", GimbalEvent::SET_MODE_RELAX}, {"dr16", DR16::SwitchPos::DR16_SW_L_POS_TOP, "launcher", InfantryLauncher::LauncherEvent::SET_FRICMODE_RELAX}}}'
+          - '{{{"dr16", DR16::SwitchPos::DR16_SW_L_POS_MID, "cmd", CMD::Mode::CMD_OP_CTRL}, {"dr16", DR16::SwitchPos::DR16_SW_L_POS_MID, "chassis", Chassis<Helm>::ChassisMode::INDEPENDENT}}}'
+          - '{{{"dr16", DR16::SwitchPos::DR16_SW_L_POS_BOT, "cmd", CMD::Mode::CMD_OP_CTRL}, {"dr16", DR16::SwitchPos::DR16_SW_L_POS_BOT, "chassis", Chassis<Helm>::ChassisMode::ROTOR}}}'
 settings:
   monitor_sleep_ms: 1000

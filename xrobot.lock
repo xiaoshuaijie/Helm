@@ -21,6 +21,10 @@ requests:
   ref: same-or-dev
 - id: SCNU-Vanguard/VanguardDMMotor
   ref: same-or-dev
+- id: xiaoshuaijie/DMimu
+  ref: same-or-dev
+- id: xiaoshuaijie/RMMotorAncient
+  ref: same-or-dev
 - id: xrobot-org/BMI088
   ref: same-or-dev
 - id: xrobot-org/BuzzerAlarm
@@ -114,6 +118,20 @@ modules:
     resolved_ref: master
     ref_kind: branch
     commit: 1d1dbcc246d6ef53d68b26412fc785eabf705e8f
+  xiaoshuaijie/DMimu:
+    repo: https://github.com/xiaoshuaijie/dm_imu.git
+    source: https://xiaoshuaijie.github.io/jie-modules/index.yaml
+    requested: same-or-dev
+    resolved_ref: master
+    ref_kind: branch
+    commit: 7626008d6eb3925ed4eaa7baec9cf0a05a37aac0
+  xiaoshuaijie/RMMotorAncient:
+    repo: https://github.com/xiaoshuaijie/RMMotorAncient.git
+    source: https://xiaoshuaijie.github.io/jie-modules/index.yaml
+    requested: same-or-dev
+    resolved_ref: master
+    ref_kind: branch
+    commit: 373fe56f461f313d9b2bae047d4edc091a183467
   xrobot-org/BMI088:
     repo: https://github.com/xrobot-org/BMI088.git
     source: https://xrobot.work/xrobot-modules/index.yaml

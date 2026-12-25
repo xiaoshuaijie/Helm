@@ -14,3 +14,5 @@ modules:
   - QDU-Robomaster/Referee@same-or-dev
   - xrobot-org/SharedTopic@same-or-dev
   - xrobot-org/BuzzerAlarm@same-or-dev
+  - xiaoshuaijie/RMMotorAncient@same-or-dev
+  - xiaoshuaijie/DMimu@same-or-dev
