@@ -24,7 +24,7 @@ using namespace LibXR;
 /* User Code Begin 1 */
 #include "debug/rtt_uart.hpp"
 #include "imu_heater_pwm.hpp"
-#include "steer_can.hpp"
+#include "rtt_task.hpp"
 /* User Code End 1 */
 
 extern ADC_HandleTypeDef hadc1;
@@ -48,7 +48,7 @@ extern UART_HandleTypeDef huart7;
 extern UART_HandleTypeDef huart10;
 
 // DMA buffers (STM32H723VG: D-cache, 32-byte lines)
-alignas(32) static uint16_t adc1_buf[32] __attribute__((section(".ram_d3")));
+alignas(32) static uint16_t adc1_buf[128] __attribute__((section(".axi_ram")));
 alignas(32) static uint8_t spi2_rx_buf[32] __attribute__((section(".axi_ram")));
 alignas(32) static uint8_t spi2_tx_buf[32] __attribute__((section(".axi_ram")));
 alignas(32) static uint8_t spi6_rx_buf[32] __attribute__((section(".ram_d3")));
@@ -56,22 +56,27 @@ alignas(32) static uint8_t spi6_tx_buf[32] __attribute__((section(".ram_d3")));
 alignas(32) static uint8_t uart5_rx_buf[128] __attribute__((section(".axi_ram")));
 alignas(32) static uint8_t uart7_rx_buf[128] __attribute__((section(".axi_ram")));
 alignas(32) static uint8_t uart7_tx_buf[128] __attribute__((section(".axi_ram")));
-alignas(32) static uint8_t usart1_rx_buf[128] __attribute__((section(".axi_ram")));
-alignas(32) static uint8_t usart1_tx_buf[128] __attribute__((section(".axi_ram")));
+alignas(32) static uint8_t usart1_rx_buf[512] __attribute__((section(".axi_ram")));
+alignas(32) static uint8_t usart1_tx_buf[512] __attribute__((section(".axi_ram")));
 alignas(32) static uint8_t usart2_rx_buf[128] __attribute__((section(".axi_ram")));
 alignas(32) static uint8_t usart2_tx_buf[128] __attribute__((section(".axi_ram")));
 alignas(32) static uint8_t usart3_rx_buf[128] __attribute__((section(".axi_ram")));
 alignas(32) static uint8_t usart3_tx_buf[128] __attribute__((section(".axi_ram")));
 alignas(32) static uint8_t usart10_rx_buf[128] __attribute__((section(".axi_ram")));
 alignas(32) static uint8_t usart10_tx_buf[128] __attribute__((section(".axi_ram")));
-alignas(32) static uint8_t usb_otg_hs_ep0_in_buf[32] __attribute__((section(".axi_ram")));
-alignas(32) static uint8_t usb_otg_hs_ep0_out_buf[32]
+alignas(32) static uint8_t usb_otg_hs_ep0_in_buf[64] __attribute__((section(".axi_ram")));
+alignas(32) static uint8_t usb_otg_hs_ep0_out_buf[64]
     __attribute__((section(".axi_ram")));
 alignas(32) static uint8_t usb_otg_hs_ep1_in_buf[128]
     __attribute__((section(".axi_ram")));
 alignas(32) static uint8_t usb_otg_hs_ep1_out_buf[128]
     __attribute__((section(".axi_ram")));
 alignas(32) static uint8_t usb_otg_hs_ep2_in_buf[32] __attribute__((section(".axi_ram")));
+alignas(32) static uint8_t usb_otg_hs_ep2_out_buf[128]
+    __attribute__((section(".axi_ram")));
+alignas(32) static uint8_t usb_otg_hs_ep3_in_buf[128]
+    __attribute__((section(".axi_ram")));
+alignas(32) static uint8_t usb_otg_hs_ep4_in_buf[32] __attribute__((section(".axi_ram")));
 
 extern "C" void app_main(void)
 {
@@ -125,27 +130,32 @@ extern "C" void app_main(void)
   static STM32UART usart10(&huart10, usart10_rx_buf, usart10_tx_buf, 5);
   static STM32UART usart2(&huart2, usart2_rx_buf, usart2_tx_buf, 5);
   static STM32UART usart3(&huart3, usart3_rx_buf, usart3_tx_buf, 5);
-  static STM32CANFD fdcan1(&hfdcan1, 5);
+  static STM32CANFD fdcan1(&hfdcan1, 16);
   LibXR::CAN& can1 = fdcan1;
-  static STM32CANFD fdcan2(&hfdcan2, 5);
+  static STM32CANFD fdcan2(&hfdcan2, 16);
   LibXR::CAN& can2 = fdcan2;
-  static STM32CANFD fdcan3(&hfdcan3, 5);
+  static STM32CANFD fdcan3(&hfdcan3, 24);
   LibXR::CAN& can3 = fdcan3;
 
-  // USB OTG HS: 1 CDC
+  // USB OTG HS: 2 CDC
   static constexpr auto usb_otg_hs_strings = USB::DescriptorStrings::MakeLanguagePack(
-      USB::DescriptorStrings::Language::EN_US, "XRobot",
-      "STM32 XRUSB USB_OTG_HS CDC Demo", "XRUSB-DEMO-");
+      USB::DescriptorStrings::Language::EN_US, "XRobot", "XRobot Helm", "XRUSB-DEMO-");
   static USB::CDCUart usb_otg_hs_cdc(USB::Endpoint::EPNumber::EP1,
                                      USB::Endpoint::EPNumber::EP1,
                                      USB::Endpoint::EPNumber::EP2, 128, 128, 3);
+  static USB::CDCUart usb_otg_hs_cdc2(
+      USB::Endpoint::EPNumber::EP3, USB::Endpoint::EPNumber::EP2,
+      USB::Endpoint::EPNumber::EP4, 512, 256, 8, "SharedTopic", "SharedTopic");
   static STM32USBDeviceOtgHS usb_otg_hs(
-      &hpcd_USB_OTG_HS, 256, {{usb_otg_hs_ep0_out_buf, 8}, usb_otg_hs_ep1_out_buf},
-      {{{usb_otg_hs_ep0_in_buf, 8}, 8},
-       {usb_otg_hs_ep1_in_buf, 128},
-       {{usb_otg_hs_ep2_in_buf, 16}, 16}},
-      USB::DeviceDescriptor::PacketSize0::SIZE_8, 0x1D50, 0x6199, 0x100,
-      {&usb_otg_hs_strings}, {{&usb_otg_hs_cdc}},
+      &hpcd_USB_OTG_HS, 512,
+      {usb_otg_hs_ep0_out_buf, usb_otg_hs_ep1_out_buf, usb_otg_hs_ep2_out_buf},
+      {{usb_otg_hs_ep0_in_buf, 64},
+       {usb_otg_hs_ep1_in_buf, 256},
+       {{usb_otg_hs_ep2_in_buf, 16}, 16},
+       {usb_otg_hs_ep3_in_buf, 256},
+       {{usb_otg_hs_ep4_in_buf, 16}, 16}},
+      USB::DeviceDescriptor::PacketSize0::SIZE_64, 0x1D50, 0x6199, 0x200,
+      {&usb_otg_hs_strings}, {{&usb_otg_hs_cdc, &usb_otg_hs_cdc2}},
       {reinterpret_cast<void*>(UID_BASE), 12});
   usb_otg_hs.Init(false);
   usb_otg_hs.Start(false);
@@ -192,6 +202,7 @@ extern "C" void app_main(void)
   XR_REGISTER(usart2, LibXR::UART);
   XR_REGISTER(usart3, LibXR::UART);
   XR_REGISTER(usb_otg_hs_cdc, LibXR::UART);
+  XR_REGISTER(usb_otg_hs_cdc2, LibXR::UART);
 
   XR_REGISTER(can1, LibXR::CAN);
   XR_REGISTER(can2, LibXR::CAN);
@@ -226,8 +237,8 @@ extern "C" void app_main(void)
   static ImuHeaterPWM imu_heater_pwm(pwm_tim8_ch3n, adc1_adc_channel_4);
   XR_REGISTER(imu_heater_pwm, LibXR::PWM);
 
-  static SteerCAN can1_steer(can1, Helm::STEER_ZERO_ENC);
-  XR_REGISTER(can1_steer, LibXR::CAN);
+  //   RttTask::Start();
+
   /* User Code End 3 */
   XROBOT_MAIN();
 }
