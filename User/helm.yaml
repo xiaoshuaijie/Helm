@@ -105,7 +105,7 @@ modules:
       - can_bus: can3
       - param:
           model: RMMotorAncient::Model::MOTOR_GM6020
-          reverse: false
+          reverse: true
           feedback_id: 0x206
   - module: xiaoshuaijie/RMMotorAncient
     id: motor_fric_0
@@ -158,51 +158,6 @@ modules:
       - chassis_static_power_loss: 3.5f
       - motor_count_3508: 4
       - motor_count_6020: 4
-  # BMI088 初始化会等待芯片响应，放在遥控与电机反馈注册之后。
-  - module: xrobot-org/BMI088
-    id: bmi088
-    args:
-      - accl_cs: ACC_CS
-      - gyro_cs: GYRO_CS
-      - gyro_int: GYRO_INT
-      - spi: spi2
-      - heater_pwm: imu_heater_pwm
-      - database: database
-      - ramfs: ramfs
-      - param:
-          gyro_freq: BMI088::GyroFreq::GYRO_1000HZ_BW116HZ
-          accl_freq: BMI088::AcclFreq::ACCL_800HZ
-          gyro_range: BMI088::GyroRange::DEG_2000DPS
-          accl_range: BMI088::AcclRange::ACCL_24G
-          # 沿用 MC02 参考板绕 Z 轴 +90° 的安装假设，装车时核对底盘坐标系。
-          rotation: '{0.70710678f, 0.0f, 0.0f, 0.70710678f}'
-          pid_param:
-            k: 1.0f
-            p: 0.25f
-            i: 0.025f
-            d: 0.0f
-            i_limit: 20.0f
-            out_limit: 0.8f
-            cycle: false
-          gyro_topic_name: "chassis_gyro"
-          accl_topic_name: "chassis_accl"
-          target_temperature: 50
-          task_stack_depth: 2048
-  - module: xrobot-org/TiltAHRS
-    id: ahrs
-    args:
-      - ramfs: ramfs
-      - param:
-          tau_acc: 3.0f
-          gyro_full_scale_dps: 2000.0f
-          enable_zaru: true
-          rest_accl_limit: 0.05f
-          gyro_topic_name: "chassis_gyro"
-          accl_topic_name: "chassis_accl"
-          quaternion_topic_name: "chassis_quat"
-          euler_topic_name: "chassis_euler"
-          gyro_corr_topic_name: ""
-          task_stack_depth: 2048
   # USART2 由 CubeMX 配置为 2 Mbps、8N1、硬件 DE。保持串口配置并由外设控制方向。
   - module: xiaoshuaijie/DMimu
     id: dmimu
@@ -214,23 +169,25 @@ modules:
           slave_id: 1
           retry: 2
           timeout_ms: 15
-          auto_cycle_gap_ms: 2
+          auto_cycle_gap_ms: 1  # 主动上报周期（1–1000 ms，1=1000 Hz，2=500 Hz），被动模式为轮询间隔
           active_stop_timeout_ms: 100
           offline_timeout_ms: 250
           baudrate: 0
           de_baudrate: 2000000 # 仅软件 DE 使用，硬件 DE 的线速由 CubeMX 设置
-          enable_auto_cycle: true
+          enable_auto_cycle: false
           enable_zero_reboot_recovery: true
           accel_in_g: true
           # 假设 DM-IMU 与云台同轴，俯仰反馈取 Y 轴，偏航反馈取 Z 轴。
           rotation: '{1.0f, 0.0f, 0.0f, 0.0f}'
-          accl_topic_name: "dmimu_accl"
+          accl_topic_name: nullptr
           gyro_topic_name: "dmimu_gyro"
           euler_topic_name: "dmimu_euler"
-          quat_topic_name: "dmimu_quat"
+          quat_topic_name: nullptr
           task_stack_depth: 2560
           thread_priority: LibXR::Thread::Priority::HIGH
           cmd_name: "dmimu"
+          poll_mask: 0x06  # 仅用于回退到被动轮询
+          enable_active_pair: true  # 单机 RS485，按 auto_cycle_gap_ms 主动上报角速度和欧拉角
   # 云台使用 DM-IMU，底盘保留 BMI088 和 TiltAHRS。Gimbal 先于 Helm 创建 yawmotor_angle。
   # 未核实 IMU 安装位置、两个机械零点和限位前，事件表保持云台放松。
   - module: QDU-Robomaster/Gimbal
@@ -242,27 +199,54 @@ modules:
       - referee: '&referee'
       - param:
           task_stack_depth: 3072
-          pid_yaw_angle: '{1.0f, 12.0f, 0.0f, 0.004f, 0.0f, 10.0f, true}'
-          pid_yaw_omega: '{1.0f, 0.71f, 4.5f, 0.0f, 0.333f, 2.2f, false}'
+          pid_yaw_angle: '{1.0f, 0.0f, 0.0f, 0.000f, 0.0f, 10.0f, true}'
+          pid_yaw_omega: '{1.0f, 0.37f, 0.0f, 0.0f, 0.3f, 2.2f, false}'
           pid_pit_angle: '{1.0f, 8.0f, 0.0f, 0.0f, 0.0f, 10.0f, false}'
-          pid_pit_omega: '{1.0f, 0.35f, 1.5f, 0.0f, 0.357f, 2.5f, false}'
+          pid_pit_omega: '{1.0f, 0.35f, 0.5f, 0.0f, 0.357f, 2.5f, false}'
           # 俯仰限位和两轴零点均为电机绝对角（rad）。
-          pit_max_angle: 4.88879681
-          pit_min_angle: 3.847224
+          pit_max_angle: 2.2580197
+          pit_min_angle: 1.658233
           pit_lc: 0.0f
           pit_theta: 0.0f
           yaw_k: 0.0f
           j_pit: 0.0f
           j_yaw: 0.0f
-          pit_zero: 4.23302031
-          yaw_zero: 1.77865076
+          pit_zero: 1.9558252
+          yaw_zero: 1.8246702
           patrol_range: 0.0f
           patrol_omega: 0.0f
-          reverse_flag: false
+          reverse_flag: true
           thread_priority: LibXR::Thread::Priority::HIGH
           euler_topic_name: "dmimu_euler"
           gyro_topic_name: "dmimu_gyro"
           gimbal_cmd_topic_name: "gimbal_cmd"
+          # 分轴选择控制器。false 沿用原 PID，Yaw 速度环测试宏优先于 enable_yaw。
+          # 增益参考 sentry_gimbal.yaml，惯量与摩擦须由本机辨识。无效参数回退 PID。
+          mbc:
+            enable_pit: false
+            enable_yaw: false
+            j_pit: 0.0f  # 启用 Pitch 前填入正惯量，单位 kg·m²
+            j_yaw0: 0.0f  # 启用 Yaw 或 Pitch 耦合前须大于 hypot(j_yaw_c2, j_yaw_s2)
+            j_yaw_c2: 0.0f
+            j_yaw_s2: 0.0f
+            pit_kp: 324.0f
+            pit_kd: 28.8f
+            pit_wo: 30.0f
+            pit_wmax: 6.0f
+            yaw_kp: 324.0f
+            yaw_kd: 28.8f
+            yaw_wo: 30.0f
+            yaw_wmax: 8.0f
+            pit_b: 0.0f
+            pit_tc: 0.0f
+            yaw_b: 0.0f
+            yaw_tc: 0.0f
+            fric_eps: 0.15f
+            pit_torque_max: 2.2f  # GM6020 电压驱动请求限幅，实机校准前不要启用
+            yaw_torque_max: 2.2f
+            pit_yaw_acc: 0.0f
+            base_tau: 0.0f
+            coupling: false
   # Helm.hpp 的 0..3 为 RL / RR / FR / FL，驱动和舵向必须成对重排。
   - module: QDU-Robomaster/Chassis
     id: chassis
@@ -350,7 +334,7 @@ modules:
       - uart_name: "usb_otg_hs_cdc2"
       - buffer_size: 512
       - topic_configs: '{"radar_ref"}'
-  # DR16 左上停机，左中跟随，左下小陀螺（旋转量由右摇杆给出）。
+  # DR16 左上停机，左中独立，左下小陀螺（旋转量由右摇杆给出）。
   # 遥控上下线均先放松，恢复连接后重新拨档。当前不绑定发射使能。
   - module: QDU-Robomaster/EventBinder
     id: event_binder
@@ -362,8 +346,47 @@ modules:
           - '{"gimbal", gimbal}'
           - '{"launcher", launcher}'
       - event_binding_groups:
-          - '{{{"dr16", DR16::SwitchPos::DR16_SW_L_POS_TOP, "chassis", Chassis<Helm>::ChassisMode::RELAX}, {"dr16", DR16::SwitchPos::DR16_SW_L_POS_TOP, "gimbal", GimbalEvent::SET_MODE_RELAX}, {"dr16", DR16::SwitchPos::DR16_SW_L_POS_TOP, "launcher", InfantryLauncher::LauncherEvent::SET_FRICMODE_RELAX}}}'
-          - '{{{"dr16", DR16::SwitchPos::DR16_SW_L_POS_MID, "cmd", CMD::Mode::CMD_OP_CTRL}, {"dr16", DR16::SwitchPos::DR16_SW_L_POS_MID, "chassis", Chassis<Helm>::ChassisMode::FOLLOW}}}'
-          - '{{{"dr16", DR16::SwitchPos::DR16_SW_L_POS_BOT, "cmd", CMD::Mode::CMD_OP_CTRL}, {"dr16", DR16::SwitchPos::DR16_SW_L_POS_BOT, "chassis", Chassis<Helm>::ChassisMode::ROTOR}}}'
+          - # 左拨杆上档，停机
+            - # bindings
+              - - "dr16"  # source_module
+                - DR16::SwitchPos::DR16_SW_L_POS_TOP  # source_event
+                - "chassis"  # target_module
+                - Chassis<Helm>::ChassisMode::RELAX  # target_event
+              - - "dr16"  # source_module
+                - DR16::SwitchPos::DR16_SW_L_POS_TOP  # source_event
+                - "gimbal"  # target_module
+                - GimbalEvent::SET_MODE_RELAX  # target_event
+              - - "dr16"  # source_module
+                - DR16::SwitchPos::DR16_SW_L_POS_TOP  # source_event
+                - "launcher"  # target_module
+                - InfantryLauncher::LauncherEvent::SET_FRICMODE_RELAX  # target_event
+          - # 左拨杆中档，手动控制、底盘独立、云台正常控制
+            - # bindings
+              - - "dr16"  # source_module
+                - DR16::SwitchPos::DR16_SW_L_POS_MID  # source_event
+                - "cmd"  # target_module
+                - CMD::Mode::CMD_OP_CTRL  # target_event
+              - - "dr16"  # source_module
+                - DR16::SwitchPos::DR16_SW_L_POS_MID  # source_event
+                - "chassis"  # target_module
+                - Chassis<Helm>::ChassisMode::RELAX  # target_event
+              - - "dr16"  # source_module
+                - DR16::SwitchPos::DR16_SW_L_POS_MID  # source_event
+                - "gimbal"  # target_module
+                - GimbalEvent::SET_MODE_COMMON  # target_event
+          - # 左拨杆下档，手动控制、小陀螺、云台正常控制
+            - # bindings
+              - - "dr16"  # source_module
+                - DR16::SwitchPos::DR16_SW_L_POS_BOT  # source_event
+                - "cmd"  # target_module
+                - CMD::Mode::CMD_OP_CTRL  # target_event
+              - - "dr16"  # source_module
+                - DR16::SwitchPos::DR16_SW_L_POS_BOT  # source_event
+                - "chassis"  # target_module
+                - Chassis<Helm>::ChassisMode::ROTOR  # target_event
+              - - "dr16"  # source_module
+                - DR16::SwitchPos::DR16_SW_L_POS_BOT  # source_event
+                - "gimbal"  # target_module
+                - GimbalEvent::SET_MODE_COMMON  # target_event
 settings:
   monitor_sleep_ms: 1000
