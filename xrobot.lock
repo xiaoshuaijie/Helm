@@ -124,7 +124,7 @@ modules:
     requested: same-or-dev
     resolved_ref: master
     ref_kind: branch
-    commit: 7626008d6eb3925ed4eaa7baec9cf0a05a37aac0
+    commit: 1966b56f4590b7b265031ca98d33bdff3970bb03
   xiaoshuaijie/RMMotorAncient:
     repo: https://github.com/xiaoshuaijie/RMMotorAncient.git
     source: https://xiaoshuaijie.github.io/jie-modules/index.yaml
