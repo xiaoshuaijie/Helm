@@ -63,6 +63,7 @@ modules:
           model: RMMotorAncient::Model::MOTOR_GM6020
           reverse: false
           feedback_id: 0x205
+          group_trigger_timeout_ms: 0
   - module: xiaoshuaijie/RMMotorAncient
     id: motor_steer_1
     args:
@@ -71,6 +72,7 @@ modules:
           model: RMMotorAncient::Model::MOTOR_GM6020
           reverse: false
           feedback_id: 0x206
+          group_trigger_timeout_ms: 0
   - module: xiaoshuaijie/RMMotorAncient
     id: motor_steer_2
     args:
@@ -79,6 +81,7 @@ modules:
           model: RMMotorAncient::Model::MOTOR_GM6020
           reverse: false
           feedback_id: 0x207
+          group_trigger_timeout_ms: 0
   - module: xiaoshuaijie/RMMotorAncient
     id: motor_steer_3
     args:
@@ -87,6 +90,7 @@ modules:
           model: RMMotorAncient::Model::MOTOR_GM6020
           reverse: false
           feedback_id: 0x208
+          group_trigger_timeout_ms: 0
   # 双轴达妙电机沿用 MC02 的总线、ID 和 MIT 量程，需按实物确认。
   - module: SCNU-Vanguard/VanguardDMMotor
     id: motor_yaw
@@ -154,12 +158,12 @@ modules:
           referee_robot_game_tp_name: "robot_game_ref"
           referee_radar_tp_name: "radar_ref"
           thread_priority_uart: LibXR::Thread::Priority::MEDIUM
-  - module: QDU-Robomaster/SuperPower
+  - module: xiaoshuaijie/SuperPower
     id: superpower
     args:
       - can_bus: can1
       - chassis_ref_topic_name: "chassis_ref"
-  - module: QDU-Robomaster/PowerControl
+  - module: xiaoshuaijie/PowerControl
     id: power_control
     args:
       - super_power: superpower
@@ -214,7 +218,7 @@ modules:
           task_stack_depth: 2048
   # Gimbal 创建 yawmotor_angle，必须早于 Helm。沿用板载 IMU 的话题名。
   # 未核实 IMU 安装位置、两个机械零点和限位前，事件表保持云台放松。
-  - module: QDU-Robomaster/Gimbal
+  - module: xiaoshuaijie/Gimbal
     id: gimbal
     args:
       - cmd: cmd
@@ -223,8 +227,8 @@ modules:
       - referee: '&referee'
       - param:
           task_stack_depth: 3072
-          pid_yaw_angle: '{1.0f, 12.0f, 0.0f, 0.004f, 0.0f, 10.0f, true}'
-          pid_yaw_omega: '{1.0f, 0.71f, 4.5f, 0.0f, 0.333f, 2.2f, false}'
+          pid_yaw_angle: '{1.0f, 0.0f, 0.0f, 0.000f, 0.0f, 10.0f, true}'
+          pid_yaw_omega: '{1.0f, 0.71f, 0.0f, 0.0f, 0.333f, 2.2f, false}'
           pid_pit_angle: '{1.0f, 8.0f, 0.0f, 0.0f, 0.0f, 10.0f, false}'
           pid_pit_omega: '{1.0f, 0.35f, 1.5f, 0.0f, 0.357f, 2.5f, false}'
           pit_max_angle: 0.11f
@@ -243,8 +247,9 @@ modules:
           euler_topic_name: "chassis_euler"
           gyro_topic_name: "chassis_gyro"
           gimbal_cmd_topic_name: "gimbal_cmd"
+          mbc: '{}'
   # Helm.hpp 的 0..3 为 RL / RR / FR / FL，驱动和舵向必须成对重排。
-  - module: QDU-Robomaster/Chassis
+  - module: xiaoshuaijie/Chassis
     id: chassis
     template_args:
       - Helm
@@ -298,7 +303,7 @@ modules:
           chassis_cmd_topic_name: "chassis_cmd"
           chassis_ref_topic_name: "chassis_ref"
           gimbal_euler_topic_name: "chassis_euler"
-  - module: QDU-Robomaster/InfantryLauncher
+  - module: xiaoshuaijie/InfantryLauncher
     id: launcher
     args:
       - motor_fric_0: motor_fric_0

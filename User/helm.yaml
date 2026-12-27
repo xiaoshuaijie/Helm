@@ -153,12 +153,12 @@ modules:
           referee_robot_game_tp_name: "robot_game_ref"
           referee_radar_tp_name: "radar_ref"
           thread_priority_uart: LibXR::Thread::Priority::MEDIUM
-  - module: QDU-Robomaster/SuperPower
+  - module: xiaoshuaijie/SuperPower
     id: superpower
     args:
       - can_bus: can1
       - chassis_ref_topic_name: "chassis_ref"
-  - module: QDU-Robomaster/PowerControl
+  - module: xiaoshuaijie/PowerControl
     id: power_control
     args:
       - super_power: superpower
@@ -198,7 +198,7 @@ modules:
           enable_active_pair: true  # 单机 RS485，按 auto_cycle_gap_ms 主动上报角速度和欧拉角
   # 云台使用 DM-IMU，底盘保留 BMI088 和 TiltAHRS。Gimbal 先于 Helm 创建 yawmotor_angle。
   # 未核实 IMU 安装位置、两个机械零点和限位前，事件表保持云台放松。
-  - module: QDU-Robomaster/Gimbal
+  - module: xiaoshuaijie/Gimbal
     id: gimbal
     args:
       - cmd: cmd
@@ -207,8 +207,8 @@ modules:
       - referee: '&referee'
       - param:
           task_stack_depth: 3072
-          pid_yaw_angle: '{1.0f, 0.0f, 0.0f, 0.000f, 0.0f, 10.0f, true}'
-          pid_yaw_omega: '{1.0f, 0.37f, 0.0f, 0.0f, 0.3f, 2.2f, false}'
+          pid_yaw_angle: '{1.0f, 5.0f, 0.0f, 0.0f, 0.0f, 1.0f, true}'
+          pid_yaw_omega: '{1.0f, 0.32f, 0.22f, 0.0f, 0.60f, 2.4f, false}'
           pid_pit_angle: '{1.0f, 8.0f, 0.0f, 0.0f, 0.0f, 10.0f, false}'
           pid_pit_omega: '{1.0f, 0.35f, 0.5f, 0.0f, 0.357f, 2.5f, false}'
           # 俯仰限位和两轴零点均为电机绝对角（rad）。
@@ -256,7 +256,7 @@ modules:
             base_tau: 0.0f
             coupling: false
   # Helm.hpp 的 0..3 为 RL / RR / FR / FL，驱动和舵向必须成对重排。
-  - module: QDU-Robomaster/Chassis
+  - module: xiaoshuaijie/Chassis
     id: chassis
     template_args:
       - Helm
@@ -310,7 +310,7 @@ modules:
           chassis_cmd_topic_name: "chassis_cmd"
           chassis_ref_topic_name: "chassis_ref"
           gimbal_euler_topic_name: "chassis_euler"
-  - module: QDU-Robomaster/InfantryLauncher
+  - module: xiaoshuaijie/InfantryLauncher
     id: launcher
     args:
       - motor_fric_0: motor_fric_0
