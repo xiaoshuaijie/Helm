@@ -53,8 +53,9 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
 )
 
 # Add project symbols (macros)
+option(GIMBAL_YAW_OMEGA_TEST "Set signed yaw rate steps in Watch for speed PID tuning" OFF)
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
-    # Add user defined symbols
+    $<$<BOOL:${GIMBAL_YAW_OMEGA_TEST}>:GIMBAL_YAW_OMEGA_TEST=1>
 )
 
 # Remove wrong libob.a library dependency when using cpp files
