@@ -303,6 +303,11 @@ modules:
           chassis_cmd_topic_name: "chassis_cmd"
           chassis_ref_topic_name: "chassis_ref"
           gimbal_euler_topic_name: "chassis_euler"
+      # 舵向零点（rad），按底盘轮位排列，与上面的 motor_steer_0..3 一一对应。
+      - steer_zero_0: 3.07179666f  # 左后
+      - steer_zero_1: 1.46418476f  # 右后
+      - steer_zero_2: 1.54011679f  # 右前
+      - steer_zero_3: 3.59871912f  # 左前
   - module: xiaoshuaijie/InfantryLauncher
     id: launcher
     args:

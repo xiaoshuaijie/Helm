@@ -89,7 +89,7 @@ modules:
     requested: same-or-dev
     resolved_ref: master
     ref_kind: branch
-    commit: 6fe2ac5649a1b54aa226e1716aeb70b631b1d73f
+    commit: 0dff8acbf1b30deaea94e663b39d2ffc0dafedfe
   xiaoshuaijie/DMimu:
     repo: https://github.com/xiaoshuaijie/dm_imu.git
     source: https://xiaoshuaijie.github.io/jie-modules/index.yaml

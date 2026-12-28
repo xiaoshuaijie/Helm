@@ -56,7 +56,7 @@ modules:
           model: RMMotor::Model::MOTOR_M3508
           reverse: true
           feedback_id: 0x204
-  # CAN1 舵向组 0x1FF，ID 1..4 依次为 FL / FR / RR / RL。反向后的零点见 Helm.hpp 的 zero_[4]。
+  # CAN1 舵向组 0x1FF，ID 1..4 依次为 FL / FR / RR / RL。反向后的零点见 chassis 的 steer_zero_0..3。
   - module: xiaoshuaijie/RMMotorAncient
     id: motor_steer_0
     args:
@@ -310,6 +310,11 @@ modules:
           chassis_cmd_topic_name: "chassis_cmd"
           chassis_ref_topic_name: "chassis_ref"
           gimbal_euler_topic_name: "chassis_euler"
+      # 舵向零点（rad），按底盘轮位排列，与上面的 motor_steer_0..3 一一对应。
+      - steer_zero_0: 3.07179666f  # 左后
+      - steer_zero_1: 1.46418476f  # 右后
+      - steer_zero_2: 1.54011679f  # 右前
+      - steer_zero_3: 3.59871912f  # 左前
   - module: xiaoshuaijie/InfantryLauncher
     id: launcher
     args:
