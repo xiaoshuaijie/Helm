@@ -1,5 +1,5 @@
 // Build with C++20, -DLIBXR_DEFAULT_SCALAR=float and LibXR src/{core,utils} includes.
-#include "../Modules/xiaoshuaijie/Gimbal/GimbalGuard.hpp"
+#include "../Modules/FHU-RoboMaster/Gimbal/GimbalGuard.hpp"
 
 #include <cassert>
 #include <cmath>

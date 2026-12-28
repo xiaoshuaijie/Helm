@@ -22,7 +22,7 @@ modules:
           task_stack_depth_uart: 2048
           thread_priority_uart: LibXR::Thread::Priority::HIGH
   # CAN2 驱动组 0x200，槽位 0..3 与轮位索引一致。
-  - module: QDU-Robomaster/RMMotor
+  - module: FHU-RoboMaster/RMMotor
     id: motor_drive_0
     args:
       - can_bus: can2
@@ -30,7 +30,7 @@ modules:
           model: RMMotor::Model::MOTOR_M3508
           reverse: true
           feedback_id: 0x201
-  - module: QDU-Robomaster/RMMotor
+  - module: FHU-RoboMaster/RMMotor
     id: motor_drive_1
     args:
       - can_bus: can2
@@ -38,7 +38,7 @@ modules:
           model: RMMotor::Model::MOTOR_M3508
           reverse: false
           feedback_id: 0x202
-  - module: QDU-Robomaster/RMMotor
+  - module: FHU-RoboMaster/RMMotor
     id: motor_drive_2
     args:
       - can_bus: can2
@@ -46,7 +46,7 @@ modules:
           model: RMMotor::Model::MOTOR_M3508
           reverse: false
           feedback_id: 0x203
-  - module: QDU-Robomaster/RMMotor
+  - module: FHU-RoboMaster/RMMotor
     id: motor_drive_3
     args:
       - can_bus: can2
@@ -55,7 +55,7 @@ modules:
           reverse: true
           feedback_id: 0x204
   # CAN1 旧版 GM6020，0x205..0x208 依次占用 0x1FF 电压帧的四个槽位（±30000）。零点由 Helm 处理。
-  - module: xiaoshuaijie/RMMotorAncient
+  - module: FHU-RoboMaster/RMMotorAncient
     id: motor_steer_0
     args:
       - can_bus: can1
@@ -64,7 +64,7 @@ modules:
           reverse: false
           feedback_id: 0x205
           group_trigger_timeout_ms: 0
-  - module: xiaoshuaijie/RMMotorAncient
+  - module: FHU-RoboMaster/RMMotorAncient
     id: motor_steer_1
     args:
       - can_bus: can1
@@ -73,7 +73,7 @@ modules:
           reverse: false
           feedback_id: 0x206
           group_trigger_timeout_ms: 0
-  - module: xiaoshuaijie/RMMotorAncient
+  - module: FHU-RoboMaster/RMMotorAncient
     id: motor_steer_2
     args:
       - can_bus: can1
@@ -82,7 +82,7 @@ modules:
           reverse: false
           feedback_id: 0x207
           group_trigger_timeout_ms: 0
-  - module: xiaoshuaijie/RMMotorAncient
+  - module: FHU-RoboMaster/RMMotorAncient
     id: motor_steer_3
     args:
       - can_bus: can1
@@ -92,7 +92,7 @@ modules:
           feedback_id: 0x208
           group_trigger_timeout_ms: 0
   # 双轴达妙电机沿用 MC02 的总线、ID 和 MIT 量程，需按实物确认。
-  - module: SCNU-Vanguard/VanguardDMMotor
+  - module: FHU-RoboMaster/VanguardDMMotor
     id: motor_yaw
     args:
       - can_bus: can1
@@ -106,7 +106,7 @@ modules:
           kp_max: 500.0f
           kd_max: 5.0f
           timeout_ms: 200
-  - module: SCNU-Vanguard/VanguardDMMotor
+  - module: FHU-RoboMaster/VanguardDMMotor
     id: motor_pit
     args:
       - can_bus: can2
@@ -121,7 +121,7 @@ modules:
           kd_max: 5.0f
           timeout_ms: 200
   # xuedi/steer 工程使用 CAN3 双摩擦轮、CAN2 拨弹。
-  - module: QDU-Robomaster/RMMotor
+  - module: FHU-RoboMaster/RMMotor
     id: motor_fric_0
     args:
       - can_bus: can3
@@ -129,7 +129,7 @@ modules:
           model: RMMotor::Model::MOTOR_M3508
           reverse: false
           feedback_id: 0x207
-  - module: QDU-Robomaster/RMMotor
+  - module: FHU-RoboMaster/RMMotor
     id: motor_fric_1
     args:
       - can_bus: can3
@@ -137,7 +137,7 @@ modules:
           model: RMMotor::Model::MOTOR_M3508
           reverse: true
           feedback_id: 0x208
-  - module: QDU-Robomaster/RMMotor
+  - module: FHU-RoboMaster/RMMotor
     id: motor_trig
     args:
       - can_bus: can2
@@ -158,12 +158,12 @@ modules:
           referee_robot_game_tp_name: "robot_game_ref"
           referee_radar_tp_name: "radar_ref"
           thread_priority_uart: LibXR::Thread::Priority::MEDIUM
-  - module: xiaoshuaijie/SuperPower
+  - module: FHU-RoboMaster/SuperPower
     id: superpower
     args:
       - can_bus: can1
       - chassis_ref_topic_name: "chassis_ref"
-  - module: xiaoshuaijie/PowerControl
+  - module: FHU-RoboMaster/PowerControl
     id: power_control
     args:
       - super_power: superpower
@@ -218,7 +218,7 @@ modules:
           task_stack_depth: 2048
   # Gimbal 创建 yawmotor_angle，必须早于 Helm。沿用板载 IMU 的话题名。
   # 未核实 IMU 安装位置、两个机械零点和限位前，事件表保持云台放松。
-  - module: xiaoshuaijie/Gimbal
+  - module: FHU-RoboMaster/Gimbal
     id: gimbal
     args:
       - cmd: cmd
@@ -249,7 +249,7 @@ modules:
           gimbal_cmd_topic_name: "gimbal_cmd"
           mbc: '{}'
   # Helm.hpp 的 0..3 为 RL / RR / FR / FL，驱动和舵向必须成对重排。
-  - module: xiaoshuaijie/Chassis
+  - module: FHU-RoboMaster/Chassis
     id: chassis
     template_args:
       - Helm
@@ -308,7 +308,7 @@ modules:
       - steer_zero_1: 1.46418476f  # 右后
       - steer_zero_2: 1.54011679f  # 右前
       - steer_zero_3: 3.59871912f  # 左前
-  - module: xiaoshuaijie/InfantryLauncher
+  - module: FHU-RoboMaster/InfantryLauncher
     id: launcher
     args:
       - motor_fric_0: motor_fric_0

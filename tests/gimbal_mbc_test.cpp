@@ -1,5 +1,5 @@
 // Host test. Run from the Helm root with a C++17 compiler.
-#include "../Modules/xiaoshuaijie/Gimbal/GimbalMbc.hpp"
+#include "../Modules/FHU-RoboMaster/Gimbal/GimbalMbc.hpp"
 
 #include <cassert>
 #include <cmath>

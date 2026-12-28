@@ -24,7 +24,7 @@ modules:
           task_stack_depth_uart: 2048
           thread_priority_uart: LibXR::Thread::Priority::HIGH
   # CAN2 驱动组 0x200，ID 1..4 依次为 FL / FR / RR / RL。
-  - module: QDU-Robomaster/RMMotor
+  - module: FHU-RoboMaster/RMMotor
     id: motor_drive_0
     args:
       - can_bus: can2
@@ -32,7 +32,7 @@ modules:
           model: RMMotor::Model::MOTOR_M3508
           reverse: true
           feedback_id: 0x201
-  - module: QDU-Robomaster/RMMotor
+  - module: FHU-RoboMaster/RMMotor
     id: motor_drive_1
     args:
       - can_bus: can2
@@ -40,7 +40,7 @@ modules:
           model: RMMotor::Model::MOTOR_M3508
           reverse: false
           feedback_id: 0x202
-  - module: QDU-Robomaster/RMMotor
+  - module: FHU-RoboMaster/RMMotor
     id: motor_drive_2
     args:
       - can_bus: can2
@@ -48,7 +48,7 @@ modules:
           model: RMMotor::Model::MOTOR_M3508
           reverse: false
           feedback_id: 0x203
-  - module: QDU-Robomaster/RMMotor
+  - module: FHU-RoboMaster/RMMotor
     id: motor_drive_3
     args:
       - can_bus: can2
@@ -57,7 +57,7 @@ modules:
           reverse: true
           feedback_id: 0x204
   # CAN1 舵向组 0x1FF，ID 1..4 依次为 FL / FR / RR / RL。反向后的零点见 chassis 的 steer_zero_0..3。
-  - module: xiaoshuaijie/RMMotorAncient
+  - module: FHU-RoboMaster/RMMotorAncient
     id: motor_steer_0
     args:
       - can_bus: can1
@@ -66,7 +66,7 @@ modules:
           reverse: false
           feedback_id: 0x205
           group_trigger_timeout_ms: 0
-  - module: xiaoshuaijie/RMMotorAncient
+  - module: FHU-RoboMaster/RMMotorAncient
     id: motor_steer_1
     args:
       - can_bus: can1
@@ -75,7 +75,7 @@ modules:
           reverse: false
           feedback_id: 0x206
           group_trigger_timeout_ms: 0
-  - module: xiaoshuaijie/RMMotorAncient
+  - module: FHU-RoboMaster/RMMotorAncient
     id: motor_steer_2
     args:
       - can_bus: can1
@@ -84,7 +84,7 @@ modules:
           reverse: false
           feedback_id: 0x207
           group_trigger_timeout_ms: 0
-  - module: xiaoshuaijie/RMMotorAncient
+  - module: FHU-RoboMaster/RMMotorAncient
     id: motor_steer_3
     args:
       - can_bus: can1
@@ -94,7 +94,7 @@ modules:
           feedback_id: 0x208
           group_trigger_timeout_ms: 0
   # CAN1 Yaw，ID 5，使用 0x2FF 电压帧。
-  - module: xiaoshuaijie/RMMotorAncient
+  - module: FHU-RoboMaster/RMMotorAncient
     id: motor_yaw
     args:
       - can_bus: can1
@@ -104,7 +104,7 @@ modules:
           feedback_id: 0x209
           group_trigger_timeout_ms: 0
   # CAN3 Pitch 与左右摩擦轮共用 0x1FF，必须由同一驱动合帧，分别占槽 1、2、3。
-  - module: xiaoshuaijie/RMMotorAncient
+  - module: FHU-RoboMaster/RMMotorAncient
     id: motor_pit
     args:
       - can_bus: can3
@@ -113,7 +113,7 @@ modules:
           reverse: true
           feedback_id: 0x206
           group_trigger_timeout_ms: 6  # Pitch 每 1 ms 触发 CAN3 合帧，摩擦轮各自超时清零
-  - module: xiaoshuaijie/RMMotorAncient
+  - module: FHU-RoboMaster/RMMotorAncient
     id: motor_fric_0
     args:
       - can_bus: can3
@@ -122,7 +122,7 @@ modules:
           reverse: false
           feedback_id: 0x207
           group_trigger_timeout_ms: 0
-  - module: xiaoshuaijie/RMMotorAncient
+  - module: FHU-RoboMaster/RMMotorAncient
     id: motor_fric_1
     args:
       - can_bus: can3
@@ -132,7 +132,7 @@ modules:
           feedback_id: 0x208
           group_trigger_timeout_ms: 0
   # CAN2 拨弹，ID 6，控制帧 0x1FF，沿用发射模块的动态相对零点。
-  - module: QDU-Robomaster/RMMotor
+  - module: FHU-RoboMaster/RMMotor
     id: motor_trig
     args:
       - can_bus: can2
@@ -153,12 +153,12 @@ modules:
           referee_robot_game_tp_name: "robot_game_ref"
           referee_radar_tp_name: "radar_ref"
           thread_priority_uart: LibXR::Thread::Priority::MEDIUM
-  - module: xiaoshuaijie/SuperPower
+  - module: FHU-RoboMaster/SuperPower
     id: superpower
     args:
       - can_bus: can1
       - chassis_ref_topic_name: "chassis_ref"
-  - module: xiaoshuaijie/PowerControl
+  - module: FHU-RoboMaster/PowerControl
     id: power_control
     args:
       - super_power: superpower
@@ -196,9 +196,10 @@ modules:
           cmd_name: "dmimu"
           poll_mask: 0x06  # 仅用于回退到被动轮询
           enable_active_pair: true  # 单机 RS485，按 auto_cycle_gap_ms 主动上报角速度和欧拉角
+          active_rx_only: false
   # 云台使用 DM-IMU，底盘保留 BMI088 和 TiltAHRS。Gimbal 先于 Helm 创建 yawmotor_angle。
   # 未核实 IMU 安装位置、两个机械零点和限位前，事件表保持云台放松。
-  - module: xiaoshuaijie/Gimbal
+  - module: FHU-RoboMaster/Gimbal
     id: gimbal
     args:
       - cmd: cmd
@@ -256,7 +257,7 @@ modules:
             base_tau: 0.0f
             coupling: false
   # Helm.hpp 的 0..3 为 RL / RR / FR / FL，驱动和舵向必须成对重排。
-  - module: xiaoshuaijie/Chassis
+  - module: FHU-RoboMaster/Chassis
     id: chassis
     template_args:
       - Helm
@@ -315,7 +316,7 @@ modules:
       - steer_zero_1: 1.46418476f  # 右后
       - steer_zero_2: 1.54011679f  # 右前
       - steer_zero_3: 3.59871912f  # 左前
-  - module: xiaoshuaijie/InfantryLauncher
+  - module: FHU-RoboMaster/InfantryLauncher
     id: launcher
     args:
       - motor_fric_0: motor_fric_0
@@ -359,47 +360,47 @@ modules:
           - '{"gimbal", gimbal}'
           - '{"launcher", launcher}'
       - event_binding_groups:
-          - # 左拨杆上档，停机
-            - # bindings
-              - - "dr16"  # source_module
-                - DR16::SwitchPos::DR16_SW_L_POS_TOP  # source_event
-                - "chassis"  # target_module
-                - Chassis<Helm>::ChassisMode::RELAX  # target_event
-              - - "dr16"  # source_module
-                - DR16::SwitchPos::DR16_SW_L_POS_TOP  # source_event
-                - "gimbal"  # target_module
-                - GimbalEvent::SET_MODE_RELAX  # target_event
-              - - "dr16"  # source_module
-                - DR16::SwitchPos::DR16_SW_L_POS_TOP  # source_event
-                - "launcher"  # target_module
-                - InfantryLauncher::LauncherEvent::SET_FRICMODE_RELAX  # target_event
-          - # 左拨杆中档，手动控制、底盘独立、云台正常控制
-            - # bindings
-              - - "dr16"  # source_module
-                - DR16::SwitchPos::DR16_SW_L_POS_MID  # source_event
-                - "cmd"  # target_module
-                - CMD::Mode::CMD_OP_CTRL  # target_event
-              - - "dr16"  # source_module
-                - DR16::SwitchPos::DR16_SW_L_POS_MID  # source_event
-                - "chassis"  # target_module
-                - Chassis<Helm>::ChassisMode::RELAX  # target_event
-              - - "dr16"  # source_module
-                - DR16::SwitchPos::DR16_SW_L_POS_MID  # source_event
-                - "gimbal"  # target_module
-                - GimbalEvent::SET_MODE_COMMON  # target_event
-          - # 左拨杆下档，手动控制、小陀螺、云台正常控制
-            - # bindings
-              - - "dr16"  # source_module
-                - DR16::SwitchPos::DR16_SW_L_POS_BOT  # source_event
-                - "cmd"  # target_module
-                - CMD::Mode::CMD_OP_CTRL  # target_event
-              - - "dr16"  # source_module
-                - DR16::SwitchPos::DR16_SW_L_POS_BOT  # source_event
-                - "chassis"  # target_module
-                - Chassis<Helm>::ChassisMode::ROTOR  # target_event
-              - - "dr16"  # source_module
-                - DR16::SwitchPos::DR16_SW_L_POS_BOT  # source_event
-                - "gimbal"  # target_module
-                - GimbalEvent::SET_MODE_COMMON  # target_event
+            # 左拨杆上档，停机
+              # bindings
+          -   -   -   - "dr16" # source_module
+                      - DR16::SwitchPos::DR16_SW_L_POS_TOP # source_event
+                      - "chassis" # target_module
+                      - Chassis<Helm>::ChassisMode::RELAX # target_event
+                  -   - "dr16" # source_module
+                      - DR16::SwitchPos::DR16_SW_L_POS_TOP # source_event
+                      - "gimbal" # target_module
+                      - GimbalEvent::SET_MODE_RELAX # target_event
+                  -   - "dr16" # source_module
+                      - DR16::SwitchPos::DR16_SW_L_POS_TOP # source_event
+                      - "launcher" # target_module
+                      - InfantryLauncher::LauncherEvent::SET_FRICMODE_RELAX # target_event
+            # 左拨杆中档，手动控制、底盘独立、云台正常控制
+              # bindings
+          -   -   -   - "dr16" # source_module
+                      - DR16::SwitchPos::DR16_SW_L_POS_MID # source_event
+                      - "cmd" # target_module
+                      - CMD::Mode::CMD_OP_CTRL # target_event
+                  -   - "dr16" # source_module
+                      - DR16::SwitchPos::DR16_SW_L_POS_MID # source_event
+                      - "chassis" # target_module
+                      - Chassis<Helm>::ChassisMode::RELAX # target_event
+                  -   - "dr16" # source_module
+                      - DR16::SwitchPos::DR16_SW_L_POS_MID # source_event
+                      - "gimbal" # target_module
+                      - GimbalEvent::SET_MODE_COMMON # target_event
+            # 左拨杆下档，手动控制、小陀螺、云台正常控制
+              # bindings
+          -   -   -   - "dr16" # source_module
+                      - DR16::SwitchPos::DR16_SW_L_POS_BOT # source_event
+                      - "cmd" # target_module
+                      - CMD::Mode::CMD_OP_CTRL # target_event
+                  -   - "dr16" # source_module
+                      - DR16::SwitchPos::DR16_SW_L_POS_BOT # source_event
+                      - "chassis" # target_module
+                      - Chassis<Helm>::ChassisMode::ROTOR # target_event
+                  -   - "dr16" # source_module
+                      - DR16::SwitchPos::DR16_SW_L_POS_BOT # source_event
+                      - "gimbal" # target_module
+                      - GimbalEvent::SET_MODE_COMMON # target_event
 settings:
   monitor_sleep_ms: 1000

@@ -4,6 +4,3 @@
 [submodule "xrobot-skills"]
 	path = xrobot-skills
 	url = https://github.com/xrobot-org/xrobot-skills.git
-[submodule "Modules/fhu-modules"]
-	path = Modules/fhu-modules
-	url = https://github.com/FHU-RoboMaster/fhu-modules.git
