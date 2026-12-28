@@ -1,4 +1,7 @@
 sources:
+  # git submodule update --init Modules/fhu-modules
+  - url: fhu-modules/index.yaml
+    priority: -1
   - url: https://xrobot.work/xrobot-modules/index.yaml
     priority: 0
   - url: https://qdu-robomaster.github.io/qdu-future-modules/index.yaml

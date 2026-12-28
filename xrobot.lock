@@ -56,15 +56,15 @@ modules:
     ref_kind: branch
     commit: 3d4adde3a7c10152a6a0b6c67738b88c972bd675
   QDU-Robomaster/Motor:
-    repo: https://github.com/QDU-Robomaster/Motor.git
-    source: https://qdu-robomaster.github.io/qdu-future-modules/index.yaml
+    repo: https://github.com/FHU-RoboMaster/Motor.git
+    source: Modules/fhu-modules/index.yaml
     requested: same-or-dev
     resolved_ref: master
     ref_kind: branch
     commit: b78274996f93eec611efab2ba7ecc51fbd5672b9
   QDU-Robomaster/RMMotor:
-    repo: https://github.com/QDU-Robomaster/RMMotor.git
-    source: https://qdu-robomaster.github.io/qdu-future-modules/index.yaml
+    repo: https://github.com/FHU-RoboMaster/RMMotor.git
+    source: Modules/fhu-modules/index.yaml
     requested: same-or-dev
     resolved_ref: master
     ref_kind: branch
