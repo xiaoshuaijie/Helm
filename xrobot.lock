@@ -61,7 +61,7 @@ modules:
     requested: same-or-dev
     resolved_ref: master
     ref_kind: branch
-    commit: b78274996f93eec611efab2ba7ecc51fbd5672b9
+    commit: 383a57f32ccdea0323b1f48e35a5a181612eab3b
   QDU-Robomaster/RMMotor:
     repo: https://github.com/FHU-RoboMaster/RMMotor.git
     source: Modules/fhu-modules/index.yaml
