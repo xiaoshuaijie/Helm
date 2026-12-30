@@ -17,3 +17,4 @@ modules:
   - FHU-RoboMaster/RMMotorAncient@same-or-dev
   - xiaoshuaijie/DMimu@same-or-dev
   - FHU-RoboMaster/SynergeticGimbal@same-or-dev
+  - xiaoshuaijie/AutoGimbal@same-or-dev

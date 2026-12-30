@@ -247,7 +247,6 @@ modules:
           euler_topic_name: "chassis_euler"
           gyro_topic_name: "chassis_gyro"
           gimbal_cmd_topic_name: "gimbal_cmd"
-          mbc: '{}'
   # Helm.hpp 的 0..3 为 RL / RR / FR / FL，驱动和舵向必须成对重排。
   - module: FHU-RoboMaster/Chassis
     id: chassis

@@ -1,0 +1,189 @@
+diff --git a/README.md b/README.md
+index e6a7d8b..cd08b08 100644
+--- a/README.md
++++ b/README.md
+@@ -34,6 +34,8 @@ The module publishes status every cycle. It publishes the platform joint angle a
+ 
+ 运行要求 CMD 在线且处于 `CMD::Mode::CMD_OP_CTRL`。控制器将 `gimbal_cmd` 的 `yaw`、`pit` 限制在 `[-1, 1]`，分别乘以 `yaw_rate`、`pit_rate`，再按实测时间积分为目标角。偏航跨越 ±π 时取最短角差，俯仰按 `pit_sign` 换算编码器与 IMU 的方向。下一周期从限幅后的目标继续积分。小轴或俯仰到达软限位时，若力矩指向限位外，该轴力矩请求和两级 PID 积分清零。
+ 
++大轴有行程限制时，在每侧保护边界内预留 0.05 rad，最多占该侧行程的四分之一。向外的目标角速度上限为距软限位的剩余弧度乘以 4 s⁻¹。到达软限位时禁止向外驱动，仍允许制动和反向跟随，底盘保持就绪。反打摇杆时小轴先回中，偏角越过另一侧死区后大轴反向跟随。若惯性或外力使大轴到达原保护边界，仍锁存 `TRAVEL`。
++
+ 从放松状态请求运行时，配置与输入检查通过后进入 `ENABLING`。小轴保持放松，两台 DM 电机失能时接收使能指令，已使能时接收零力矩。三轴都须在本轮使能开始后收到 `state = 1` 的新反馈帧，控制器才进入 `ACTIVE`，以当前头部姿态初始化目标。等待达到 100 ms 时，即使同一周期收到就绪反馈，也会锁存 `ENABLE_TIMEOUT`。
+ 
+ 控制线程仅在就绪信号变化时发出 `SynergeticGimbal::Signal` 事件。哨兵配置通过 `EventBinder` 将 `FOLLOW_READY`、`CONTINUOUS_READY` 和 `INACTIVE` 分别绑定到底盘的 `FOLLOW`、`ROTOR` 和 `RELAX`。底盘在云台进入闭环后才开始跟随或旋转。
+@@ -46,6 +48,8 @@ The module publishes status every cycle. It publishes the platform joint angle a
+ 
+ Control requires CMD to be online in `CMD::Mode::CMD_OP_CTRL`. The controller clamps `yaw` and `pit` from `gimbal_cmd` to `[-1, 1]`, scales them by `yaw_rate` and `pit_rate` and integrates over the measured interval. Yaw takes the shortest path across ±π. Pitch uses `pit_sign` to relate encoder and IMU directions. Each cycle starts from the previous limited targets. At a small yaw or pitch limit, the controller blocks outward torque and clears both PID integrators on that axis.
+ 
++For bounded platform travel, each soft stop sits 0.05 rad inside its hard boundary, capped at one quarter of the travel on that side. The outward rate target is limited to the remaining distance in radians times 4 s⁻¹. At the soft stop, braking and inward torque remain available and the chassis stays ready. Reversing the stick moves small yaw first. The platform follows once small yaw crosses the opposite edge of the deadband. Reaching the hard boundary still latches `TRAVEL`.
++
+ A run request from `RELAX` enters `ENABLING` once configuration and input checks pass. Small yaw stays relaxed. Each DM motor receives an enable command if disabled or zero torque if enabled. All three motors must report `state = 1` in new frames received after arming began. The controller then enters `ACTIVE` and initializes the targets from the measured head attitude. At 100 ms, `ENABLE_TIMEOUT` takes priority over feedback arriving in the same cycle.
+ 
+ The control thread emits a `SynergeticGimbal::Signal` event only when the readiness signal changes. In the sentry configuration, `EventBinder` maps `FOLLOW_READY`, `CONTINUOUS_READY` and `INACTIVE` to chassis `FOLLOW`, `ROTOR` and `RELAX`, respectively. The chassis waits for active gimbal control before following or spinning.
+diff --git a/SynergeticGimbal.hpp b/SynergeticGimbal.hpp
+index 46ef0da..2860dc3 100644
+--- a/SynergeticGimbal.hpp
++++ b/SynergeticGimbal.hpp
+@@ -195,6 +195,12 @@ class Controller
+     {
+       return false;
+     }
++    const float limited_rate = kinematics_.LimitBigRate(output.big_rate_target);
++    if (limited_rate != output.big_rate_target)
++    {
++      pid_big_follow_.SetIntegralError(0);
++      output.big_rate_target = limited_rate;
++    }
+ 
+     output.yaw_torque = pid_yaw_omega_.Calculate(target_yaw_omega, yaw_omega, dt);
+     output.pit_torque =
+@@ -211,6 +217,14 @@ class Controller
+                        output.yaw_torque, pid_yaw_angle_, pid_yaw_omega_);
+     Guard::LimitTorque(output.pit, kinematics_.PitMin(), kinematics_.PitMax(),
+                        output.pit_torque, pid_pit_angle_, pid_pit_omega_);
++    if (!kinematics_.BigUnlimited())
++    {
++      // 行程使用展开角，不能用发布给底盘的单圈角。
++      // Check the unwrapped joint angle even when the published yaw wraps.
++      Guard::LimitTorque(kinematics_.BigJointAngle(), kinematics_.BigSoftMin(),
++                         kinematics_.BigSoftMax(), output.big_torque, pid_big_follow_,
++                         pid_big_omega_);
++    }
+     return true;
+   }
+ 
+diff --git a/SynergeticGimbalKinematics.hpp b/SynergeticGimbalKinematics.hpp
+index 7a418e3..cad39b8 100644
+--- a/SynergeticGimbalKinematics.hpp
++++ b/SynergeticGimbalKinematics.hpp
+@@ -226,6 +226,21 @@ class Kinematics
+   float BigMin() const { return big_min_; }
+   float BigMax() const { return big_max_; }
+   bool BigUnlimited() const { return big_unlimited_; }
++  // 在硬保护线内留出制动余量。短行程每侧最多占用该侧的四分之一。
++  // Reserve braking space inside each hard stop, capped for short travel.
++  float BigSoftMin() const { return big_min_ + std::min(0.05f, -0.25f * big_min_); }
++  float BigSoftMax() const { return big_max_ - std::min(0.05f, 0.25f * big_max_); }
++
++  float LimitBigRate(float rate) const
++  {
++    if (big_unlimited_) return rate;
++    // Only taper outward motion. Leave braking and inward travel available.
++    constexpr float APPROACH_GAIN = 4.0f;  // s^-1
++    const float lower = std::min(0.0f, BigSoftMin() - big_joint_angle_);
++    const float upper = std::max(0.0f, BigSoftMax() - big_joint_angle_);
++    return std::clamp(rate, APPROACH_GAIN * lower, APPROACH_GAIN * upper);
++  }
++
+   float PitMin() const { return pit_min_; }
+   float PitMax() const { return pit_max_; }
+ 
+diff --git a/tests/control_test.cpp b/tests/control_test.cpp
+index 6406976..bd36574 100644
+--- a/tests/control_test.cpp
++++ b/tests/control_test.cpp
+@@ -502,6 +502,95 @@ static void AbsoluteStops()
+   }
+ }
+ 
++static void OppositePitchFeedback()
++{
++  auto p = Calibration();
++  p.pit_zero = 5.718816f;
++  p.pit_min = 5.687f;
++  p.pit_max = 6.066f;
++  p.pit_sign = -1.0f;
++  p.pid_pit_omega = {1, 0.35f, 1.5f, 0, 0.357f, 2.5f, false};
++  Controller c(p);
++  // Neutral stick trace: decreasing encoder angle accompanies increasing IMU pitch.
++  auto s = Ready(199000);
++  s.pit_position = 6.055f;
++  s.pitch = -0.373f;
++  Pending(c.Step(Mode::FOLLOW, s));
++  s = Ready();
++  s.pit_position = 6.055f;
++  s.pitch = -0.373f;
++  Near(c.Step(Mode::FOLLOW, s).pit_torque, 0);
++  s = Ready(201000);
++  s.pit_position = 6.027f;
++  s.pitch = -0.3704f;
++  s.gyro_y = 0.5909f;
++  auto out = c.Step(Mode::FOLLOW, s);
++  assert(out.state == State::ACTIVE && out.pit_torque > 0);
++  s = Ready(202000);
++  s.pit_position = 5.866f;
++  s.pitch = -0.270f;
++  s.gyro_y = 2.863f;
++  out = c.Step(Mode::FOLLOW, s);
++  assert(out.state == State::ACTIVE && out.pit_torque > 0);
++}
++
++static void PlatformSoftStops()
++{
++  auto p = Calibration();
++  p.big_unlimited = false;
++  p.big_ratio = 1;
++  p.big_zero = 1.4283972f;
++  p.big_min = 0.231395f;
++  p.big_max = 2.0744047f;
++  p.big_period = static_cast<float>(LibXR::TWO_PI);
++  for (float sign : {-1.0f, 1.0f})
++  {
++    const float end = sign < 0 ? p.big_min : p.big_max;
++    Controller c(p);
++    auto start = Ready(199000);
++    start.big_position = p.big_zero;
++    Pending(c.Step(Mode::FOLLOW, start));
++    auto s = Ready();
++    s.small_position = 0.25f * sign;
++    s.big_position = end - 0.10f * sign;
++    auto out = c.Step(Mode::FOLLOW, s);
++    assert(out.state == State::ACTIVE);
++    Near(out.big_rate_target, sign * 0.2f);
++
++    // An outward request must not disarm the chassis at the software stop.
++    for (int i = 0; i < 100; ++i)
++    {
++      s = Ready(201000 + 1000 * i);
++      s.big_position = end - 0.01f * sign;
++      s.small_position = 0.25f * sign;
++      s.yaw_stick = sign;
++      s.big_rate = -0.1f * sign;
++      out = c.Step(Mode::FOLLOW, s);
++      assert(out.state == State::ACTIVE && out.fault == Fault::NONE);
++      Near(out.big_rate_target, 0);
++      Near(out.big_torque, 0);
++    }
++    s.big_rate = 0.1f * sign;
++    out = c.Step(Mode::FOLLOW, s);
++    assert(out.big_torque * sign < 0);  // Braking is still allowed.
++    s.yaw_stick = -sign;
++    s.big_rate = 0;
++    s.small_position = -0.1f * sign;
++    out = c.Step(Mode::FOLLOW, s);
++    assert(out.state == State::ACTIVE && out.big_torque * sign < 0);
++    Near(out.big_rate_target, -0.4f * sign);
++
++    // Reaching the original hard boundary still latches the fault.
++    s.big_position = end + sign * 0.001f;
++    ++s.big_stamp;
++    ++s.now;
++    out = c.Step(Mode::FOLLOW, s);
++    Off(out);
++    assert(out.fault == Fault::TRAVEL);
++    assert(c.Step(Mode::FOLLOW, Ready(301000)).fault == Fault::TRAVEL);
++  }
++}
++
+ static void Limits(float angle_i)
+ {
+   for (float sign : {-1.0f, 1.0f})
+@@ -587,6 +676,8 @@ int main()
+   Tracking();
+   WrapBoundaries();
+   AbsoluteStops();
++  OppositePitchFeedback();
++  PlatformSoftStops();
+   Limits(0);
+   Limits(15);
+   InertialHold();

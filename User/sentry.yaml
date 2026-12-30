@@ -64,7 +64,7 @@ modules:
     args:
       - can_bus: can2
       - param:
-          can_id: 0x01
+          can_id: 0x06
           feedback_id: 0x50
           reverse: false
           p_max: 3.141592f
@@ -113,7 +113,7 @@ modules:
     args:
       - can_bus: can1
       - param:
-          can_id: 0x02
+          can_id: 0x07
           feedback_id: 0x20
           reverse: false
           p_max: 3.141592f
@@ -228,8 +228,8 @@ modules:
             small_zero: 3.2581754f
             small_min: 2.8881754f
             small_max: 3.7681754f
-            # 大轴读 position（带符号）。车载电脑仍会挡住大轴，两个 0 是未标定占位。
-            # 保持 big_unlimited 为 false，实测两端并预留余量后填写 big_min/max。
+            # 大轴读 position（带符号）。车载电脑会挡住大轴，以下是硬保护边界。
+            # 大轴随动在两端各内收 0.05 rad 处停止向外驱动。
             big_zero: 1.4283972f
             big_min: 0.231395f
             big_max: 2.0744047f
@@ -242,21 +242,21 @@ modules:
             # 手动转动时两轴与头部航向同向，仍须恢复大轴 IMU 并验证闭环方向。
             follow_sign: 1.0f
             deadband: 0.03f
-            # Pitch 读 abs_angle.value_，编码器与头部 IMU 同向。实测边界 5.666564 / 6.086018 rad。
+            # Pitch 读 abs_angle.value_，实测编码器与头部 IMU 俯仰角、Y 轴角速度反向。实测边界 5.666564 / 6.086018 rad。
             # 两端各内收约 0.02 rad，带载制动余量待验证。
             pit_zero: 5.718816f
             pit_min: 5.687f
             pit_max: 6.066f
-            pit_sign: 1.0f
+            pit_sign: -1.0f
             yaw_rate: 1.0f
             pit_rate: 1.0f
             pid_yaw_angle: '{1.0f, 12.0f, 0.0f, 0.004f, 0.0f, 10.0f, false}'
-            pid_yaw_omega: '{1.0f, 0.71f, 4.5f, 0.0f, 0.333f, 2.2f, false}'
+            pid_yaw_omega: '{1.0f, 0.32f, 1.6f, 0.0f, 0.25f, 0.8f, false}'
             pid_pit_angle: '{1.0f, 8.0f, 0.0f, 0.0f, 0.0f, 10.0f, false}'
             pid_pit_omega: '{1.0f, 0.35f, 1.5f, 0.0f, 0.357f, 2.5f, false}'
             # 大轴初始值仅供台架标定。外环限速 rad/s，内环限力矩 N·m。
             pid_big_follow: '{1.0f, 4.0f, 0.0f, 0.0f, 0.0f, 1.0f, false}'
-            pid_big_omega: '{1.0f, 1.4f, 0.0f, 0.0f, 0.0f, 0.5f, false}'
+            pid_big_omega: '{1.0f, 0.75f, 0.0f, 0.0f, 0.0f, 0.45f, false}'
           command_topic: "gimbal_cmd"
           head_euler_topic: "dmimu_euler"
           head_gyro_topic: "dmimu_gyro"
@@ -306,11 +306,11 @@ modules:
           pid_velocity_x: '{}'
           pid_velocity_y: '{}'
           pid_omega: '{}'
-          # 暂保留原轮速 PID，按实车轮径、减速比和安装方向复核。
-          pid_wheel_speed_0: '{1.0f, 0.00366f, 0.00732f, 0.0f, 1.0f, 2.0f, false}'
-          pid_wheel_speed_1: '{1.0f, 0.00366f, 0.00732f, 0.0f, 1.0f, 2.0f, false}'
-          pid_wheel_speed_2: '{1.0f, 0.00366f, 0.00732f, 0.0f, 1.0f, 2.0f, false}'
-          pid_wheel_speed_3: '{1.0f, 0.00366f, 0.00732f, 0.0f, 1.0f, 2.0f, false}'
+          # Omni 使用减速后的轮速 rad/s，PID 输出为轮端力矩 N·m。
+          pid_wheel_speed_0: '{1.0f, 0.05f, 0.00732f, 0.0f, 1.0f, 2.0f, false}'
+          pid_wheel_speed_1: '{1.0f, 0.05f, 0.00732f, 0.0f, 1.0f, 2.0f, false}'
+          pid_wheel_speed_2: '{1.0f, 0.05f, 0.00732f, 0.0f, 1.0f, 2.0f, false}'
+          pid_wheel_speed_3: '{1.0f, 0.05f, 0.00732f, 0.0f, 1.0f, 2.0f, false}'
           pid_steer_angle_0: '{}'
           pid_steer_angle_1: '{}'
           pid_steer_angle_2: '{}'
