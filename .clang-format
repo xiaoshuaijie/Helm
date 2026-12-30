@@ -2,4 +2,5 @@ Language: Cpp
 BasedOnStyle: Google
 IncludeBlocks: Regroup
 ColumnLimit: 90
+CommentPragmas: '^ (IWYU pragma|xrobot):'
 BreakBeforeBraces: Allman
