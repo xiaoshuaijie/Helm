@@ -1,0 +1,19 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "XR-DAP: 编译并下载 (Debug)",
+            "type": "process",
+            "command": "powershell.exe",
+            "args": ["-NoProfile", "-File", "${workspaceFolder}/.vscode/xrdap.ps1", "-Flash"],
+            "problemMatcher": "$gcc"
+        },
+        {
+            "label": "XR-DAP: 编译并检查配置 (不烧录)",
+            "type": "process",
+            "command": "powershell.exe",
+            "args": ["-NoProfile", "-File", "${workspaceFolder}/.vscode/xrdap.ps1"],
+            "problemMatcher": "$gcc"
+        }
+    ]
+}

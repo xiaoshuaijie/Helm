@@ -25,6 +25,8 @@ requests:
   ref: same-or-dev
 - id: QDU-Robomaster/Referee
   ref: same-or-dev
+- id: xiaoshuaijie/AutoGimbal
+  ref: same-or-dev
 - id: xiaoshuaijie/DMimu
   ref: same-or-dev
 - id: xrobot-org/BMI088
@@ -47,16 +49,16 @@ modules:
     repo: https://github.com/FHU-RoboMaster/Gimbal.git
     source: https://raw.githubusercontent.com/FHU-RoboMaster/fhu-modules/main/index.yaml
     requested: same-or-dev
-    resolved_ref: master
+    resolved_ref: sync/helm-modules
     ref_kind: branch
-    commit: 3efd9fca0fa3abc0800faec320fef9a38a8ba5b3
+    commit: 4c8ff23897dcf9a3b91d9568f1f32140b72fdc4d
   FHU-RoboMaster/InfantryLauncher:
     repo: https://github.com/FHU-RoboMaster/InfantryLauncher.git
     source: https://raw.githubusercontent.com/FHU-RoboMaster/fhu-modules/main/index.yaml
     requested: same-or-dev
-    resolved_ref: master
+    resolved_ref: sync/helm-modules
     ref_kind: branch
-    commit: 251407c4f023034d23629c03b6d6902d6dd47344
+    commit: bd949fd9b24db064ae3138530edb2ea85657f870
   FHU-RoboMaster/Motor:
     repo: https://github.com/FHU-RoboMaster/Motor.git
     source: https://raw.githubusercontent.com/FHU-RoboMaster/fhu-modules/main/index.yaml
@@ -75,16 +77,16 @@ modules:
     repo: https://github.com/FHU-RoboMaster/RMMotor.git
     source: https://raw.githubusercontent.com/FHU-RoboMaster/fhu-modules/main/index.yaml
     requested: same-or-dev
-    resolved_ref: master
+    resolved_ref: sync/helm-modules
     ref_kind: branch
-    commit: 330c3270d7648665e48d21ff44c84f9f00d51745
+    commit: 5e91ccb522b219b0d2d846586b74d6547ea11819
   FHU-RoboMaster/RMMotorAncient:
     repo: https://github.com/FHU-RoboMaster/RMMotorAncient.git
     source: https://raw.githubusercontent.com/FHU-RoboMaster/fhu-modules/main/index.yaml
     requested: same-or-dev
-    resolved_ref: master
+    resolved_ref: sync/helm-modules
     ref_kind: branch
-    commit: c38561245b6001aefcd8a312b1cdb7157a3e0914
+    commit: 7fd7ed6589cea64526eb5bd02eae4f578b8f3ef6
   FHU-RoboMaster/SuperPower:
     repo: https://github.com/FHU-RoboMaster/SuperPower.git
     source: https://raw.githubusercontent.com/FHU-RoboMaster/fhu-modules/main/index.yaml
@@ -98,14 +100,14 @@ modules:
     requested: same-or-dev
     resolved_ref: master
     ref_kind: branch
-    commit: 3ff84c3c66c0e478d0e96fe7d6547994d8a008b5
+    commit: de763553326acfc7abb93bd0e795e0dd24febdbb
   FHU-RoboMaster/VanguardDMMotor:
     repo: https://github.com/FHU-RoboMaster/VanguardDMMotor.git
     source: https://raw.githubusercontent.com/FHU-RoboMaster/fhu-modules/main/index.yaml
     requested: same-or-dev
-    resolved_ref: master
+    resolved_ref: sync/helm-modules
     ref_kind: branch
-    commit: 941773a16f563b059feb9fa4712c4e1485d8430f
+    commit: e544bf69e02d4d247f2e124994654d5b53ba47d5
   QDU-Robomaster/CMD:
     repo: https://github.com/QDU-Robomaster/CMD.git
     source: https://qdu-robomaster.github.io/qdu-future-modules/index.yaml
@@ -134,13 +136,20 @@ modules:
     resolved_ref: master
     ref_kind: branch
     commit: 70969194bc9a10f4f818d8e5bc029b6bb7f7a63f
+  xiaoshuaijie/AutoGimbal:
+    repo: https://github.com/xiaoshuaijie/AutoGimbal.git
+    source: https://xiaoshuaijie.github.io/jie-modules/index.yaml
+    requested: same-or-dev
+    resolved_ref: master
+    ref_kind: branch
+    commit: 42cd0dd050b0ff4ce8edaf54ade26f66284442c8
   xiaoshuaijie/DMimu:
     repo: https://github.com/xiaoshuaijie/dm_imu.git
     source: https://xiaoshuaijie.github.io/jie-modules/index.yaml
     requested: same-or-dev
     resolved_ref: master
     ref_kind: branch
-    commit: 9bb2e5a51e1c287c5f0ebe793f4f8d471a6e4e20
+    commit: a91ee38a3a75437565506075d724d4a36b90fe92
   xrobot-org/BMI088:
     repo: https://github.com/xrobot-org/BMI088.git
     source: https://xrobot.work/xrobot-modules/index.yaml

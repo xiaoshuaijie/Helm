@@ -2,4 +2,3 @@
 User/*.yaml text eol=lf
 *.sh text eol=lf
 *.bat text eol=crlf
-patches/*.patch text eol=lf

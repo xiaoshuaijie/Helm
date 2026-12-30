@@ -56,81 +56,74 @@ modules:
           model: RMMotor::Model::MOTOR_M3508
           reverse: true
           feedback_id: 0x204
-  # CAN1 舵向组 0x1FF，ID 1..4 依次为 FL / FR / RR / RL。反向后的零点见 chassis 的 steer_zero_0..3。
-  - module: FHU-RoboMaster/RMMotorAncient
+  # CAN1 舵向电流帧 0x1FE，ID 1..4 依次为 FL / FR / RR / RL。零点见 chassis 的 steer_zero_0..3。
+  - module: FHU-RoboMaster/RMMotor
     id: motor_steer_0
     args:
       - can_bus: can1
       - param:
-          model: RMMotorAncient::Model::MOTOR_GM6020
+          model: RMMotor::Model::MOTOR_GM6020
           reverse: false
           feedback_id: 0x205
-          group_trigger_timeout_ms: 0
-  - module: FHU-RoboMaster/RMMotorAncient
+  - module: FHU-RoboMaster/RMMotor
     id: motor_steer_1
     args:
       - can_bus: can1
       - param:
-          model: RMMotorAncient::Model::MOTOR_GM6020
+          model: RMMotor::Model::MOTOR_GM6020
           reverse: false
           feedback_id: 0x206
-          group_trigger_timeout_ms: 0
-  - module: FHU-RoboMaster/RMMotorAncient
+  - module: FHU-RoboMaster/RMMotor
     id: motor_steer_2
     args:
       - can_bus: can1
       - param:
-          model: RMMotorAncient::Model::MOTOR_GM6020
+          model: RMMotor::Model::MOTOR_GM6020
           reverse: false
           feedback_id: 0x207
-          group_trigger_timeout_ms: 0
-  - module: FHU-RoboMaster/RMMotorAncient
+  - module: FHU-RoboMaster/RMMotor
     id: motor_steer_3
     args:
       - can_bus: can1
       - param:
-          model: RMMotorAncient::Model::MOTOR_GM6020
+          model: RMMotor::Model::MOTOR_GM6020
           reverse: false
           feedback_id: 0x208
-          group_trigger_timeout_ms: 0
-  # CAN1 Yaw，ID 5，使用 0x2FF 电压帧。
-  - module: FHU-RoboMaster/RMMotorAncient
+  # CAN1 Yaw，ID 5，使用 0x2FE 电流帧。
+  - module: FHU-RoboMaster/RMMotor
     id: motor_yaw
     args:
       - can_bus: can1
       - param:
-          model: RMMotorAncient::Model::MOTOR_GM6020
+          model: RMMotor::Model::MOTOR_GM6020
           reverse: false
           feedback_id: 0x209
-          group_trigger_timeout_ms: 0
-  # CAN3 Pitch 与左右摩擦轮共用 0x1FF，必须由同一驱动合帧，分别占槽 1、2、3。
-  - module: FHU-RoboMaster/RMMotorAncient
+  # CAN3 Pitch，ID 2，独立发送 0x1FE 电流帧。
+  - module: FHU-RoboMaster/RMMotor
     id: motor_pit
     args:
       - can_bus: can3
       - param:
-          model: RMMotorAncient::Model::MOTOR_GM6020
+          model: RMMotor::Model::MOTOR_GM6020
           reverse: true
           feedback_id: 0x206
-          group_trigger_timeout_ms: 6  # Pitch 每 1 ms 触发 CAN3 合帧，摩擦轮各自超时清零
-  - module: FHU-RoboMaster/RMMotorAncient
+  # CAN3 左右摩擦轮 ID 1、2，均更新后合发 0x200 电流帧。
+  - module: FHU-RoboMaster/RMMotor
     id: motor_fric_0
     args:
       - can_bus: can3
       - param:
-          model: RMMotorAncient::Model::MOTOR_M3508
+          model: RMMotor::Model::MOTOR_M3508
           reverse: false
-          feedback_id: 0x207
-          group_trigger_timeout_ms: 0
-  - module: FHU-RoboMaster/RMMotorAncient
+          feedback_id: 0x201
+  - module: FHU-RoboMaster/RMMotor
     id: motor_fric_1
     args:
       - can_bus: can3
       - param:
-          model: RMMotorAncient::Model::MOTOR_M3508
+          model: RMMotor::Model::MOTOR_M3508
           reverse: true
-          feedback_id: 0x208
-          group_trigger_timeout_ms: 0
+          feedback_id: 0x202
   # CAN2 拨弹，ID 6，控制帧 0x1FF，沿用发射模块的动态相对零点。
   - module: FHU-RoboMaster/RMMotor
     id: motor_trig
@@ -177,13 +170,13 @@ modules:
           slave_id: 1
           retry: 2
           timeout_ms: 15
-          auto_cycle_gap_ms: 1  # 主动上报周期（1–1000 ms，1=1000 Hz，2=500 Hz），被动模式为轮询间隔
+          auto_cycle_gap_ms: 1  # 只校验设备已设置的 1000 Hz 上报周期
           active_stop_timeout_ms: 100
           offline_timeout_ms: 250
           baudrate: 0
           de_baudrate: 2000000 # 仅软件 DE 使用，硬件 DE 的线速由 CubeMX 设置
           enable_auto_cycle: false
-          enable_zero_reboot_recovery: true
+          enable_zero_reboot_recovery: false
           accel_in_g: true
           # 假设 DM-IMU 与云台同轴，俯仰反馈取 Y 轴，偏航反馈取 Z 轴。
           rotation: '{1.0f, 0.0f, 0.0f, 0.0f}'
@@ -194,11 +187,11 @@ modules:
           task_stack_depth: 2560
           thread_priority: LibXR::Thread::Priority::HIGH
           cmd_name: "dmimu"
-          poll_mask: 0x06  # 仅用于回退到被动轮询
-          enable_active_pair: true  # 单机 RS485，按 auto_cycle_gap_ms 主动上报角速度和欧拉角
-          active_rx_only: false
+          poll_mask: 0
+          enable_active_pair: false
+          active_rx_only: true  # 按组尾接收实际数据，只发布配置了名称的 Topic
   # 云台使用 DM-IMU，底盘保留 BMI088 和 TiltAHRS。Gimbal 先于 Helm 创建 yawmotor_angle。
-  # 未核实 IMU 安装位置、两个机械零点和限位前，事件表保持云台放松。
+  # 左拨杆上档放松，中档和下档进入常规控制。
   - module: FHU-RoboMaster/Gimbal
     id: gimbal
     args:
@@ -208,7 +201,7 @@ modules:
       - referee: '&referee'
       - param:
           task_stack_depth: 3072
-          pid_yaw_angle: '{1.0f, 5.0f, 0.0f, 0.0f, 0.0f, 1.0f, true}'
+          pid_yaw_angle: '{1.0f, 5.0f, 0.0f, 0.0f, 0.0f, 5.0f, true}'
           pid_yaw_omega: '{1.0f, 0.32f, 0.22f, 0.0f, 0.60f, 2.4f, false}'
           pid_pit_angle: '{1.0f, 8.0f, 0.0f, 0.0f, 0.0f, 10.0f, false}'
           pid_pit_omega: '{1.0f, 0.35f, 0.5f, 0.0f, 0.357f, 2.5f, false}'
@@ -229,33 +222,6 @@ modules:
           euler_topic_name: "dmimu_euler"
           gyro_topic_name: "dmimu_gyro"
           gimbal_cmd_topic_name: "gimbal_cmd"
-          # 分轴选择控制器。false 沿用原 PID，Yaw 速度环测试宏优先于 enable_yaw。
-          # 增益参考 sentry_gimbal.yaml，惯量与摩擦须由本机辨识。无效参数回退 PID。
-          mbc:
-            enable_pit: false
-            enable_yaw: false
-            j_pit: 0.0f  # 启用 Pitch 前填入正惯量，单位 kg·m²
-            j_yaw0: 0.0f  # 启用 Yaw 或 Pitch 耦合前须大于 hypot(j_yaw_c2, j_yaw_s2)
-            j_yaw_c2: 0.0f
-            j_yaw_s2: 0.0f
-            pit_kp: 324.0f
-            pit_kd: 28.8f
-            pit_wo: 30.0f
-            pit_wmax: 6.0f
-            yaw_kp: 324.0f
-            yaw_kd: 28.8f
-            yaw_wo: 30.0f
-            yaw_wmax: 8.0f
-            pit_b: 0.0f
-            pit_tc: 0.0f
-            yaw_b: 0.0f
-            yaw_tc: 0.0f
-            fric_eps: 0.15f
-            pit_torque_max: 2.2f  # GM6020 电压驱动请求限幅，实机校准前不要启用
-            yaw_torque_max: 2.2f
-            pit_yaw_acc: 0.0f
-            base_tau: 0.0f
-            coupling: false
   # Helm.hpp 的 0..3 为 RL / RR / FR / FL，驱动和舵向必须成对重排。
   - module: FHU-RoboMaster/Chassis
     id: chassis
@@ -290,11 +256,11 @@ modules:
             rotor_buffer_low_j: 35.0f
             rotor_buffer_high_j: 70.0f
             rotor_scale_lpf_alpha: 0.2f
-          pid_follow: '{1.0f, 0.477f, 0.0f, 0.0f, 0.0f, 0.5f, true}'
+          pid_follow: '{-1.0f, 0.60f, 0.0f, 0.0f, 0.0f, 0.25f, true}'
           pid_velocity_x: '{}'
           pid_velocity_y: '{}'
           pid_omega: '{}'
-          # 由原舵轮工程的 RPM / 角度 / 电压参数换算，首轮联调收紧输出限幅。
+          # 沿用原舵轮工程换算的 PID，切换电流控制后需实机复核舵向增益和限幅。
           pid_wheel_speed_0: '{1.0f, 0.00366f, 0.00732f, 0.0f, 1.0f, 2.0f, false}'
           pid_wheel_speed_1: '{1.0f, 0.00366f, 0.00732f, 0.0f, 1.0f, 2.0f, false}'
           pid_wheel_speed_2: '{1.0f, 0.00366f, 0.00732f, 0.0f, 1.0f, 2.0f, false}'
@@ -383,7 +349,7 @@ modules:
                   -   - "dr16" # source_module
                       - DR16::SwitchPos::DR16_SW_L_POS_MID # source_event
                       - "chassis" # target_module
-                      - Chassis<Helm>::ChassisMode::RELAX # target_event
+                      - Chassis<Helm>::ChassisMode::FOLLOW # target_event
                   -   - "dr16" # source_module
                       - DR16::SwitchPos::DR16_SW_L_POS_MID # source_event
                       - "gimbal" # target_module

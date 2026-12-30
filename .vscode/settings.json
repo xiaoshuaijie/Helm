@@ -1,4 +1,8 @@
 {
+    "emberprobe.backend": "openocd",
+    "emberprobe.openocdPath": "openocd",
+    "emberprobe.transport": "swd",
+    "emberprobe.adapterSpeedKhz": 4000,
     "cmake.cmakePath": "cube-cmake",
     "cmake.configureArgs": [
         "-DCMAKE_COMMAND=cube-cmake"

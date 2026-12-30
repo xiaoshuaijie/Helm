@@ -23,14 +23,15 @@ modules:
       - param:
           task_stack_depth_uart: 2048
           thread_priority_uart: LibXR::Thread::Priority::HIGH
-  # CAN2 驱动组 0x200，ID 1..4 依次为 FL / FR / RR / RL。
+  # CAN1、CAN2 的 1 Mbps 标称速率由 CubeMX 配置。
+  # CAN2 驱动组 0x200，ID 1..4 依次为右后 / 左后 / 右前 / 左前。
   - module: FHU-RoboMaster/RMMotor
     id: motor_drive_0
     args:
       - can_bus: can2
       - param:
           model: RMMotor::Model::MOTOR_M3508
-          reverse: true
+          reverse: false
           feedback_id: 0x201
   - module: FHU-RoboMaster/RMMotor
     id: motor_drive_1
@@ -54,92 +55,73 @@ modules:
       - can_bus: can2
       - param:
           model: RMMotor::Model::MOTOR_M3508
-          reverse: true
+          reverse: false
           feedback_id: 0x204
-  # CAN1 舵向组 0x1FF，ID 1..4 依次为 FL / FR / RR / RL。反向后的零点见 chassis 的 steer_zero_0..3。
-  - module: FHU-RoboMaster/RMMotorAncient
-    id: motor_steer_0
-    args:
-      - can_bus: can1
-      - param:
-          model: RMMotorAncient::Model::MOTOR_GM6020
-          reverse: false
-          feedback_id: 0x205
-          group_trigger_timeout_ms: 0
-  - module: FHU-RoboMaster/RMMotorAncient
-    id: motor_steer_1
-    args:
-      - can_bus: can1
-      - param:
-          model: RMMotorAncient::Model::MOTOR_GM6020
-          reverse: false
-          feedback_id: 0x206
-          group_trigger_timeout_ms: 0
-  - module: FHU-RoboMaster/RMMotorAncient
-    id: motor_steer_2
-    args:
-      - can_bus: can1
-      - param:
-          model: RMMotorAncient::Model::MOTOR_GM6020
-          reverse: false
-          feedback_id: 0x207
-          group_trigger_timeout_ms: 0
-  - module: FHU-RoboMaster/RMMotorAncient
-    id: motor_steer_3
-    args:
-      - can_bus: can1
-      - param:
-          model: RMMotorAncient::Model::MOTOR_GM6020
-          reverse: false
-          feedback_id: 0x208
-          group_trigger_timeout_ms: 0
-  # CAN1 Yaw，ID 5，使用 0x2FF 电压帧。
-  - module: FHU-RoboMaster/RMMotorAncient
-    id: motor_yaw
-    args:
-      - can_bus: can1
-      - param:
-          model: RMMotorAncient::Model::MOTOR_GM6020
-          reverse: false
-          feedback_id: 0x209
-          group_trigger_timeout_ms: 0
-  # CAN3 Pitch 与左右摩擦轮共用 0x1FF，必须由同一驱动合帧，分别占槽 1、2、3。
-  - module: FHU-RoboMaster/RMMotorAncient
-    id: motor_pit
-    args:
-      - can_bus: can3
-      - param:
-          model: RMMotorAncient::Model::MOTOR_GM6020
-          reverse: false
-          feedback_id: 0x206
-          group_trigger_timeout_ms: 0
-  - module: FHU-RoboMaster/RMMotorAncient
-    id: motor_fric_0
-    args:
-      - can_bus: can3
-      - param:
-          model: RMMotorAncient::Model::MOTOR_M3508
-          reverse: false
-          feedback_id: 0x207
-          group_trigger_timeout_ms: 0
-  - module: FHU-RoboMaster/RMMotorAncient
-    id: motor_fric_1
-    args:
-      - can_bus: can3
-      - param:
-          model: RMMotorAncient::Model::MOTOR_M3508
-          reverse: true
-          feedback_id: 0x208
-          group_trigger_timeout_ms: 0
-  # CAN2 拨弹，ID 6，控制帧 0x1FF，沿用发射模块的动态相对零点。
-  - module: FHU-RoboMaster/RMMotor
-    id: motor_trig
+  # CAN2 大 Yaw（DM4310），与 Pitch、小 Yaw 由 SynergeticGimbal 独占。
+  # 两台 DM4310 的 MIT 量程和方向均需与实机核对。
+  - module: FHU-RoboMaster/VanguardDMMotor
+    id: motor_big_yaw
     args:
       - can_bus: can2
       - param:
+          can_id: 0x01
+          feedback_id: 0x50
+          reverse: false
+          p_max: 3.141592f
+          v_max: 30.0f
+          t_max: 10.0f
+          kp_max: 500.0f
+          kd_max: 5.0f
+          timeout_ms: 50
+  # CAN1 发射组共用 0x200，ID 1..3 依次为右摩擦轮 / 左摩擦轮 / 拨弹。
+  - module: FHU-RoboMaster/RMMotor
+    id: motor_fric_0
+    args:
+      - can_bus: can1
+      - param:
+          model: RMMotor::Model::MOTOR_M3508
+          reverse: false
+          feedback_id: 0x201
+  - module: FHU-RoboMaster/RMMotor
+    id: motor_fric_1
+    args:
+      - can_bus: can1
+      - param:
+          model: RMMotor::Model::MOTOR_M3508
+          reverse: true
+          feedback_id: 0x202
+  - module: FHU-RoboMaster/RMMotor
+    id: motor_trig
+    args:
+      - can_bus: can1
+      - param:
           model: RMMotor::Model::MOTOR_M2006
           reverse: false
-          feedback_id: 0x206
+          feedback_id: 0x203
+  # CAN1 小 Yaw（GM6020），ID 1，反馈 0x205，使用 0x1FE 电流帧。
+  - module: FHU-RoboMaster/RMMotor
+    id: motor_small_yaw
+    args:
+      - can_bus: can1
+      - param:
+          model: RMMotor::Model::MOTOR_GM6020
+          reverse: false
+          feedback_id: 0x205
+  # CAN1 Pitch（DM4310）。
+  - module: FHU-RoboMaster/VanguardDMMotor
+    id: motor_pit
+    args:
+      - can_bus: can1
+      - param:
+          can_id: 0x02
+          feedback_id: 0x20
+          reverse: false
+          p_max: 3.141592f
+          v_max: 30.0f
+          t_max: 10.0f
+          kp_max: 500.0f
+          kd_max: 5.0f
+          timeout_ms: 50
   - module: QDU-Robomaster/Referee
     id: referee
     args:
@@ -162,56 +144,12 @@ modules:
     id: power_control
     args:
       - super_power: superpower
-      - is_helm: true
+      - is_helm: false
       - chassis_static_power_loss: 3.5f
       - motor_count_3508: 4
-      - motor_count_6020: 4
-  # BMI088 初始化会等待芯片响应，放在遥控与电机反馈注册之后。
-  - module: xrobot-org/BMI088
-    id: bmi088
-    args:
-      - accl_cs: ACC_CS
-      - gyro_cs: GYRO_CS
-      - gyro_int: GYRO_INT
-      - spi: spi2
-      - heater_pwm: imu_heater_pwm
-      - database: database
-      - ramfs: ramfs
-      - param:
-          gyro_freq: BMI088::GyroFreq::GYRO_1000HZ_BW116HZ
-          accl_freq: BMI088::AcclFreq::ACCL_800HZ
-          gyro_range: BMI088::GyroRange::DEG_2000DPS
-          accl_range: BMI088::AcclRange::ACCL_24G
-          # 沿用 MC02 参考板绕 Z 轴 +90° 的安装假设，装车时核对底盘坐标系。
-          rotation: '{0.70710678f, 0.0f, 0.0f, 0.70710678f}'
-          pid_param:
-            k: 1.0f
-            p: 0.25f
-            i: 0.025f
-            d: 0.0f
-            i_limit: 20.0f
-            out_limit: 0.8f
-            cycle: false
-          gyro_topic_name: "chassis_gyro"
-          accl_topic_name: "chassis_accl"
-          target_temperature: 50
-          task_stack_depth: 2048
-  - module: xrobot-org/TiltAHRS
-    id: ahrs
-    args:
-      - ramfs: ramfs
-      - param:
-          tau_acc: 3.0f
-          gyro_full_scale_dps: 2000.0f
-          enable_zaru: true
-          rest_accl_limit: 0.05f
-          gyro_topic_name: "chassis_gyro"
-          accl_topic_name: "chassis_accl"
-          quaternion_topic_name: "chassis_quat"
-          euler_topic_name: "chassis_euler"
-          gyro_corr_topic_name: ""
-          task_stack_depth: 2048
-  # USART2 由 CubeMX 配置为 2 Mbps、8N1、硬件 DE。保持串口配置并由外设控制方向。
+      - motor_count_6020: 0
+  # USART2、USART3 是独立的 RS485 总线（2 Mbps、8N1、硬件 DE），两台从机均可用 ID 1。
+  # 两台 DM-IMU 需预设为 1000 Hz 主动上报角速度和欧拉角，主控只接收。
   - module: xiaoshuaijie/DMimu
     id: dmimu
     args:
@@ -222,73 +160,128 @@ modules:
           slave_id: 1
           retry: 2
           timeout_ms: 15
-          auto_cycle_gap_ms: 2
+          auto_cycle_gap_ms: 1
           active_stop_timeout_ms: 100
           offline_timeout_ms: 250
           baudrate: 0
           de_baudrate: 2000000 # 仅软件 DE 使用，硬件 DE 的线速由 CubeMX 设置
-          enable_auto_cycle: true
-          enable_zero_reboot_recovery: true
+          enable_auto_cycle: false
+          enable_zero_reboot_recovery: false
           accel_in_g: true
           # 假设 DM-IMU 与云台同轴，俯仰反馈取 Y 轴，偏航反馈取 Z 轴。
           rotation: '{1.0f, 0.0f, 0.0f, 0.0f}'
-          accl_topic_name: "dmimu_accl"
+          accl_topic_name: nullptr
           gyro_topic_name: "dmimu_gyro"
           euler_topic_name: "dmimu_euler"
-          quat_topic_name: "dmimu_quat"
+          quat_topic_name: nullptr
           task_stack_depth: 2560
           thread_priority: LibXR::Thread::Priority::HIGH
           cmd_name: "dmimu"
-          poll_mask: 0x0F
+          poll_mask: 0
           enable_active_pair: false
-          active_rx_only: false
-  # 云台使用 DM-IMU，底盘保留 BMI088 和 TiltAHRS。Gimbal 先于 Helm 创建 yawmotor_angle。
-  # 未核实 IMU 安装位置、两个机械零点和限位前，事件表保持云台放松。
-  - module: FHU-RoboMaster/Gimbal
+          active_rx_only: true
+  # 第二路假定固定在大 Yaw 平台，供随动速度环与底盘姿态前馈使用。
+  - module: xiaoshuaijie/DMimu
+    id: dmimu2
+    args:
+      - uart: usart3
+      - ramfs: '&ramfs'
+      - de_pin: nullptr
+      - param:
+          slave_id: 1
+          retry: 2
+          timeout_ms: 15
+          auto_cycle_gap_ms: 1
+          active_stop_timeout_ms: 100
+          offline_timeout_ms: 250
+          baudrate: 0
+          de_baudrate: 2000000
+          enable_auto_cycle: false
+          enable_zero_reboot_recovery: false
+          accel_in_g: true
+          rotation: '{1.0f, 0.0f, 0.0f, 0.0f}'
+          accl_topic_name: nullptr
+          gyro_topic_name: "dmimu2_gyro"
+          euler_topic_name: "dmimu2_euler"
+          quat_topic_name: nullptr
+          task_stack_depth: 2560
+          thread_priority: LibXR::Thread::Priority::HIGH
+          cmd_name: "dmimu2"
+          poll_mask: 0
+          enable_active_pair: false
+          active_rx_only: true
+  # 云台先创建 Omni 需要的角度话题。标定前云台和底盘均放松。
+  - module: FHU-RoboMaster/SynergeticGimbal
     id: gimbal
     args:
       - cmd: cmd
       - motor_pit: motor_pit
-      - motor_yaw: motor_yaw
-      - referee: '&referee'
+      - motor_small_yaw: motor_small_yaw
+      - motor_big_yaw: motor_big_yaw
       - param:
-          task_stack_depth: 3072
-          pid_yaw_angle: '{1.0f, 12.0f, 0.0f, 0.004f, 0.0f, 10.0f, true}'
-          pid_yaw_omega: '{1.0f, 0.71f, 4.5f, 0.0f, 0.333f, 2.2f, false}'
-          pid_pit_angle: '{1.0f, 8.0f, 0.0f, 0.0f, 0.0f, 10.0f, false}'
-          pid_pit_omega: '{1.0f, 0.35f, 1.5f, 0.0f, 0.357f, 2.5f, false}'
-          # 俯仰限位和两轴零点均为电机绝对角（rad）。
-          pit_max_angle: 4.88879681
-          pit_min_angle: 3.847224
-          pit_lc: 0.0f
-          pit_theta: 0.0f
-          yaw_k: 0.0f
-          j_pit: 0.0f
-          j_yaw: 0.0f
-          pit_zero: 4.23302031
-          yaw_zero: 1.77865076
-          patrol_range: 0.0f
-          patrol_omega: 0.0f
-          reverse_flag: false
-          thread_priority: LibXR::Thread::Priority::HIGH
-          euler_topic_name: "dmimu_euler"
-          gyro_topic_name: "dmimu_gyro"
-          gimbal_cmd_topic_name: "gimbal_cmd"
-          mbc: '{}'
-  # Helm.hpp 的 0..3 为 RL / RR / FR / FL，驱动和舵向必须成对重排。
+          control:
+            # 必须确认两 IMU 安装、反馈方向、减速比、回绕和行程再使能。
+            calibrated: true
+            allow_continuous: false
+            # 三轴 zero/min/max 均填电机绝对角（rad），按相对零位的负向/正向区分两端。
+            # 小轴读 abs_angle.value_，保留原软限位相对中位 -0.37 / +0.51 rad。
+            small_zero: 3.2581754f
+            small_min: 2.8881754f
+            small_max: 3.7681754f
+            # 大轴读 position（带符号）。车载电脑仍会挡住大轴，两个 0 是未标定占位。
+            # 保持 big_unlimited 为 false，实测两端并预留余量后填写 big_min/max。
+            big_zero: 1.4283972f
+            big_min: 0.231395f
+            big_max: 2.0744047f
+            big_unlimited: false
+            # false 直接填回绕读数。多圈行程才设 true 并填带圈数的绝对位置。
+            big_limits_unwrapped: false
+            # 直驱，反馈在 ±π 回绕，零点和边界可以分处回绕点两侧。
+            big_ratio: 1.0f
+            big_period: 6.2831853f
+            # 手动转动时两轴与头部航向同向，仍须恢复大轴 IMU 并验证闭环方向。
+            follow_sign: 1.0f
+            deadband: 0.03f
+            # Pitch 读 abs_angle.value_，编码器与头部 IMU 同向。实测边界 5.666564 / 6.086018 rad。
+            # 两端各内收约 0.02 rad，带载制动余量待验证。
+            pit_zero: 5.718816f
+            pit_min: 5.687f
+            pit_max: 6.066f
+            pit_sign: 1.0f
+            yaw_rate: 1.0f
+            pit_rate: 1.0f
+            pid_yaw_angle: '{1.0f, 12.0f, 0.0f, 0.004f, 0.0f, 10.0f, false}'
+            pid_yaw_omega: '{1.0f, 0.71f, 4.5f, 0.0f, 0.333f, 2.2f, false}'
+            pid_pit_angle: '{1.0f, 8.0f, 0.0f, 0.0f, 0.0f, 10.0f, false}'
+            pid_pit_omega: '{1.0f, 0.35f, 1.5f, 0.0f, 0.357f, 2.5f, false}'
+            # 大轴初始值仅供台架标定。外环限速 rad/s，内环限力矩 N·m。
+            pid_big_follow: '{1.0f, 4.0f, 0.0f, 0.0f, 0.0f, 1.0f, false}'
+            pid_big_omega: '{1.0f, 1.4f, 0.0f, 0.0f, 0.0f, 0.5f, false}'
+          command_topic: "gimbal_cmd"
+          head_euler_topic: "dmimu_euler"
+          head_gyro_topic: "dmimu_gyro"
+          big_euler_topic: "dmimu2_euler"
+          big_gyro_topic: "dmimu2_gyro"
+          yaw_topic: "yawmotor_angle"
+          pitch_topic: "pitchmotor_angle"
+          status_topic: "synergetic_status"
+      - thread_name: "Synergetic"
+      - task_stack_depth: 4096
+      - thread_priority: LibXR::Thread::Priority::HIGH
+  # Omni.hpp 的轮位 0..3 为左前 / 左后 / 右后 / 右前，对应 CAN2 ID 4 / 2 / 1 / 3。
   - module: FHU-RoboMaster/Chassis
     id: chassis
     template_args:
-      - Helm
+      - Omni
     args:
       - motor_wheel_0: motor_drive_3
-      - motor_wheel_1: motor_drive_2
-      - motor_wheel_2: motor_drive_1
-      - motor_wheel_3: motor_drive_0
-      - motor_steer_0: '&motor_steer_3'
-      - motor_steer_1: '&motor_steer_2'
-      - motor_steer_2: '&motor_steer_1'
-      - motor_steer_3: '&motor_steer_0'
+      - motor_wheel_1: motor_drive_1
+      - motor_wheel_2: motor_drive_0
+      - motor_wheel_3: motor_drive_2
+      - motor_steer_0: nullptr
+      - motor_steer_1: nullptr
+      - motor_steer_2: nullptr
+      - motor_steer_3: nullptr
       - cmd: cmd
       - power_control: power_control
       - referee: referee
@@ -313,28 +306,28 @@ modules:
           pid_velocity_x: '{}'
           pid_velocity_y: '{}'
           pid_omega: '{}'
-          # 由原舵轮工程的 RPM / 角度 / 电压参数换算，首轮联调收紧输出限幅。
+          # 暂保留原轮速 PID，按实车轮径、减速比和安装方向复核。
           pid_wheel_speed_0: '{1.0f, 0.00366f, 0.00732f, 0.0f, 1.0f, 2.0f, false}'
           pid_wheel_speed_1: '{1.0f, 0.00366f, 0.00732f, 0.0f, 1.0f, 2.0f, false}'
           pid_wheel_speed_2: '{1.0f, 0.00366f, 0.00732f, 0.0f, 1.0f, 2.0f, false}'
           pid_wheel_speed_3: '{1.0f, 0.00366f, 0.00732f, 0.0f, 1.0f, 2.0f, false}'
-          pid_steer_angle_0: '{1.0f, 72.0f, 0.0f, 0.0f, 0.0f, 15.0f, true}'
-          pid_steer_angle_1: '{1.0f, 72.0f, 0.0f, 0.0f, 0.0f, 15.0f, true}'
-          pid_steer_angle_2: '{1.0f, 72.0f, 0.0f, 0.0f, 0.0f, 15.0f, true}'
-          pid_steer_angle_3: '{1.0f, 72.0f, 0.0f, 0.0f, 0.0f, 15.0f, true}'
-          pid_steer_speed_0: '{1.0f, 0.092f, 0.0283f, 0.0f, 0.3f, 0.9f, false}'
-          pid_steer_speed_1: '{1.0f, 0.092f, 0.0283f, 0.0f, 0.3f, 0.9f, false}'
-          pid_steer_speed_2: '{1.0f, 0.092f, 0.0283f, 0.0f, 0.3f, 0.9f, false}'
-          pid_steer_speed_3: '{1.0f, 0.092f, 0.0283f, 0.0f, 0.3f, 0.9f, false}'
+          pid_steer_angle_0: '{}'
+          pid_steer_angle_1: '{}'
+          pid_steer_angle_2: '{}'
+          pid_steer_angle_3: '{}'
+          pid_steer_speed_0: '{}'
+          pid_steer_speed_1: '{}'
+          pid_steer_speed_2: '{}'
+          pid_steer_speed_3: '{}'
           thread_priority: LibXR::Thread::Priority::HIGH
           chassis_cmd_topic_name: "chassis_cmd"
           chassis_ref_topic_name: "chassis_ref"
-          gimbal_euler_topic_name: "chassis_euler"
-      # 舵向零点（rad），按底盘轮位排列，与上面的 motor_steer_0..3 一一对应。
-      - steer_zero_0: 3.07179666f  # 左后
-      - steer_zero_1: 1.46418476f  # 右后
-      - steer_zero_2: 1.54011679f  # 右前
-      - steer_zero_3: 3.59871912f  # 左前
+          gimbal_euler_topic_name: "dmimu2_euler"
+      # Omni 不使用舵向零点，保留 Chassis 的默认值。
+      - steer_zero_0: 0.0f
+      - steer_zero_1: 0.0f
+      - steer_zero_2: 0.0f
+      - steer_zero_3: 0.0f
   - module: FHU-RoboMaster/InfantryLauncher
     id: launcher
     args:
@@ -367,7 +360,7 @@ modules:
       - uart_name: "usb_otg_hs_cdc2"
       - buffer_size: 512
       - topic_configs: '{"radar_ref"}'
-  # DR16 左上停机，左中跟随，左下小陀螺（旋转量由右摇杆给出）。
+  # 左上直接停机，左中跟随大轴，左下请求小陀螺。运行档由云台联锁后转发。
   # 遥控上下线均先放松，恢复连接后重新拨档。当前不绑定发射使能。
   - module: QDU-Robomaster/EventBinder
     id: event_binder
@@ -379,8 +372,52 @@ modules:
           - '{"gimbal", gimbal}'
           - '{"launcher", launcher}'
       - event_binding_groups:
-          - '{{{"dr16", DR16::SwitchPos::DR16_SW_L_POS_TOP, "chassis", Chassis<Helm>::ChassisMode::RELAX}, {"dr16", DR16::SwitchPos::DR16_SW_L_POS_TOP, "gimbal", GimbalEvent::SET_MODE_RELAX}, {"dr16", DR16::SwitchPos::DR16_SW_L_POS_TOP, "launcher", InfantryLauncher::LauncherEvent::SET_FRICMODE_RELAX}}}'
-          - '{{{"dr16", DR16::SwitchPos::DR16_SW_L_POS_MID, "cmd", CMD::Mode::CMD_OP_CTRL}, {"dr16", DR16::SwitchPos::DR16_SW_L_POS_MID, "chassis", Chassis<Helm>::ChassisMode::FOLLOW}}}'
-          - '{{{"dr16", DR16::SwitchPos::DR16_SW_L_POS_BOT, "cmd", CMD::Mode::CMD_OP_CTRL}, {"dr16", DR16::SwitchPos::DR16_SW_L_POS_BOT, "chassis", Chassis<Helm>::ChassisMode::ROTOR}}}'
+            # 左拨杆上档，停机
+              # bindings
+          -   -   -   - "dr16"
+                      - DR16::SwitchPos::DR16_SW_L_POS_TOP
+                      - "chassis"
+                      - Chassis<Omni>::ChassisMode::RELAX
+                  -   - "dr16"
+                      - DR16::SwitchPos::DR16_SW_L_POS_TOP
+                      - "gimbal"
+                      - SynergeticGimbal::Mode::RELAX
+                  -   - "dr16"
+                      - DR16::SwitchPos::DR16_SW_L_POS_TOP
+                      - "launcher"
+                      - InfantryLauncher::LauncherEvent::SET_FRICMODE_RELAX
+            # 左拨杆中档，手动控制、底盘跟随
+              # bindings
+          -   -   -   - "dr16"
+                      - DR16::SwitchPos::DR16_SW_L_POS_MID
+                      - "cmd"
+                      - CMD::Mode::CMD_OP_CTRL
+                  -   - "dr16"
+                      - DR16::SwitchPos::DR16_SW_L_POS_MID
+                      - "gimbal"
+                      - SynergeticGimbal::Mode::FOLLOW
+            # 左拨杆下档，手动控制、小陀螺
+              # bindings
+          -   -   -   - "dr16"
+                      - DR16::SwitchPos::DR16_SW_L_POS_BOT
+                      - "cmd"
+                      - CMD::Mode::CMD_OP_CTRL
+                  -   - "dr16"
+                      - DR16::SwitchPos::DR16_SW_L_POS_BOT
+                      - "gimbal"
+                      - SynergeticGimbal::Mode::CONTINUOUS
+            # 首次闭环成功后才允许底盘动作，故障或放松时撤销。
+          -   -   -   - "gimbal"
+                      - SynergeticGimbal::Signal::INACTIVE
+                      - "chassis"
+                      - Chassis<Omni>::ChassisMode::RELAX
+                  -   - "gimbal"
+                      - SynergeticGimbal::Signal::FOLLOW_READY
+                      - "chassis"
+                      - Chassis<Omni>::ChassisMode::FOLLOW
+                  -   - "gimbal"
+                      - SynergeticGimbal::Signal::CONTINUOUS_READY
+                      - "chassis"
+                      - Chassis<Omni>::ChassisMode::ROTOR
 settings:
   monitor_sleep_ms: 1000

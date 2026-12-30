@@ -3,8 +3,8 @@
 #include <cstring>
 
 #include "FreeRTOS.h"
-#include "task.h"
 #include "stdio.hpp"
+#include "task.h"
 
 // 在 app_main 将 LibXR::STDIO 绑定到 RTT 0 后启动一次。
 class RttTask

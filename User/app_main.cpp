@@ -237,7 +237,7 @@ extern "C" void app_main(void)
   static ImuHeaterPWM imu_heater_pwm(pwm_tim8_ch3n, adc1_adc_channel_4);
   XR_REGISTER(imu_heater_pwm, LibXR::PWM);
 
-  //   RttTask::Start();
+  RttTask::Start();
 
   /* User Code End 3 */
   XROBOT_MAIN();
