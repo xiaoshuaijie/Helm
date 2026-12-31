@@ -4,7 +4,8 @@ mx.scratch
 /User/xrobot_main.hpp
 /Modules/CMakeLists.txt
 /Modules/*/
-tools
+tools/*
+!tools/gimbal_ident.py
 .planning
 docs
 module-mirrors

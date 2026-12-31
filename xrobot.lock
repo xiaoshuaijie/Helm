@@ -146,7 +146,7 @@ modules:
     requested: same-or-dev
     resolved_ref: helm/fhu-inputs
     ref_kind: branch
-    commit: 5bfe9dab29fc2e52a973d2b1cfb422ebe1363052
+    commit: fc556660eae602bb8f828943b93361bbd0939560
   xiaoshuaijie/AutoSynergeticGimbal:
     repo: https://github.com/xiaoshuaijie/AutoSynergeticGimbal.git
     source: Modules/jie-modules.yaml

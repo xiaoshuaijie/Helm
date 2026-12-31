@@ -54,9 +54,16 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
 
 # Add project symbols (macros)
 option(GIMBAL_YAW_OMEGA_TEST "Set signed yaw rate steps in Watch for speed PID tuning" OFF)
+option(GIMBAL_IDENT_SIMPLE "Enable gimbal-mbc-ident-pack hook and live RAM tuning" OFF)
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     $<$<BOOL:${GIMBAL_YAW_OMEGA_TEST}>:GIMBAL_YAW_OMEGA_TEST=1>
+    $<$<BOOL:${GIMBAL_IDENT_SIMPLE}>:GIMBAL_IDENT_SIMPLE=1>
 )
+if(GIMBAL_IDENT_SIMPLE)
+    target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
+        "${CMAKE_CURRENT_LIST_DIR}/SysID/reference/gimbal-mbc-ident-pack"
+    )
+endif()
 
 # Remove wrong libob.a library dependency when using cpp files
 list(REMOVE_ITEM CMAKE_C_IMPLICIT_LINK_LIBRARIES ob)
