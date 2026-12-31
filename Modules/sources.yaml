@@ -1,9 +1,11 @@
 sources:
-  - url: https://raw.githubusercontent.com/FHU-RoboMaster/fhu-modules/main/index.yaml
+  - url: ../module-mirrors/FHU-RoboMaster.yaml
+    priority: -3
+  - url: ../module-mirrors/xiaoshuaijie.yaml
+    priority: -3
+  - url: fhu-modules.yaml
     priority: -1
   - url: https://xrobot.work/xrobot-modules/index.yaml
     priority: 0
-  - url: https://qdu-robomaster.github.io/qdu-future-modules/index.yaml
-    priority: 0
-  - url: https://xiaoshuaijie.github.io/jie-modules/index.yaml
+  - url: jie-modules.yaml
     priority: 0

@@ -1,0 +1,18 @@
+# https://xiaoshuaijie.github.io/jie-modules/index.yaml
+namespace: jie-org
+modules:
+  - https://github.com/xiaoshuaijie/I6X.git
+  - https://github.com/xiaoshuaijie/MS5837.git
+  - https://github.com/FHU-RoboMaster/Encoder.git
+  - https://github.com/xiaoshuaijie/RMMotorAncient.git
+  - id: xiaoshuaijie/DMimu
+    repo: https://github.com/xiaoshuaijie/dm_imu.git
+  - https://github.com/xiaoshuaijie/SuperPower.git
+  - https://github.com/xiaoshuaijie/PowerControl.git
+  - https://github.com/xiaoshuaijie/Chassis.git
+  - https://github.com/xiaoshuaijie/Gimbal.git
+  - https://github.com/xiaoshuaijie/InfantryLauncher.git
+  - https://github.com/xiaoshuaijie/HostData.git
+  - https://github.com/xiaoshuaijie/SynergeticGimbal.git
+  - https://github.com/xiaoshuaijie/AutoGimbal.git
+  - https://github.com/xiaoshuaijie/AutoSynergeticGimbal.git

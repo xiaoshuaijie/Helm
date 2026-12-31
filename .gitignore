@@ -4,3 +4,7 @@ mx.scratch
 /User/xrobot_main.hpp
 /Modules/CMakeLists.txt
 /Modules/*/
+tools
+.planning
+docs
+module-mirrors

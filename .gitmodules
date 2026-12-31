@@ -4,3 +4,6 @@
 [submodule "xrobot-skills"]
 	path = xrobot-skills
 	url = https://github.com/xrobot-org/xrobot-skills.git
+[submodule "SysID"]
+	path = SysID
+	url = https://github.com/xiaoshuaijie/SysID.git

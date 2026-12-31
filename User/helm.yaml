@@ -8,14 +8,14 @@ modules:
       - alarm_freq: 1500
       - alarm_duration: 300
       - alarm_delay: 300
-  - module: QDU-Robomaster/CMD
+  - module: FHU-RoboMaster/CMD
     id: cmd
     args:
       - mode: CMD::Mode::CMD_OP_CTRL
       - chassis_cmd_topic_name: "chassis_cmd"
       - gimbal_cmd_topic_name: "gimbal_cmd"
       - launcher_cmd_topic_name: "launcher_cmd"
-  - module: QDU-Robomaster/DR16
+  - module: FHU-RoboMaster/DR16
     id: dr16
     args:
       - uart: uart5
@@ -133,7 +133,7 @@ modules:
           model: RMMotor::Model::MOTOR_M2006
           reverse: false
           feedback_id: 0x206
-  - module: QDU-Robomaster/Referee
+  - module: FHU-RoboMaster/Referee
     id: referee
     args:
       - uart: usart1
@@ -177,13 +177,13 @@ modules:
           de_baudrate: 2000000 # 仅软件 DE 使用，硬件 DE 的线速由 CubeMX 设置
           enable_auto_cycle: false
           enable_zero_reboot_recovery: false
-          accel_in_g: true
+          accel_in_g: false  # 上位机使用 m/s²
           # 假设 DM-IMU 与云台同轴，俯仰反馈取 Y 轴，偏航反馈取 Z 轴。
           rotation: '{1.0f, 0.0f, 0.0f, 0.0f}'
-          accl_topic_name: nullptr
-          gyro_topic_name: "dmimu_gyro"
+          accl_topic_name: "gimbal_accl"
+          gyro_topic_name: "gimbal_gyro"
           euler_topic_name: "dmimu_euler"
-          quat_topic_name: nullptr
+          quat_topic_name: "gimbal_quat"
           task_stack_depth: 2560
           thread_priority: LibXR::Thread::Priority::HIGH
           cmd_name: "dmimu"
@@ -220,7 +220,7 @@ modules:
           reverse_flag: true
           thread_priority: LibXR::Thread::Priority::HIGH
           euler_topic_name: "dmimu_euler"
-          gyro_topic_name: "dmimu_gyro"
+          gyro_topic_name: "gimbal_gyro"
           gimbal_cmd_topic_name: "gimbal_cmd"
   # Helm.hpp 的 0..3 为 RL / RR / FR / FL，驱动和舵向必须成对重排。
   - module: FHU-RoboMaster/Chassis
@@ -305,7 +305,7 @@ modules:
           thread_priority: LibXR::Thread::Priority::HIGH
           launcher_cmd_topic_name: "launcher_cmd"
           launcher_ref_topic_name: "launcher_ref"
-  # 当前没有 HostData，CDC2 仅接收 Referee 已创建的多发布者雷达话题。
+  # CDC2 下行仅接收 Referee 已创建的多发布者雷达话题。
   - module: xrobot-org/SharedTopic
     id: sharedtopic
     args:
@@ -314,9 +314,16 @@ modules:
       - uart_name: "usb_otg_hs_cdc2"
       - buffer_size: 512
       - topic_configs: '{"radar_ref"}'
+  # 头部 IMU 的欧拉角留在板上，另外三项和裁判摘要通过 CDC2 上报。
+  - module: xrobot-org/SharedTopicClient
+    id: autoaim_uplink
+    args:
+      - uart: usb_otg_hs_cdc2
+      - slot_count: 8
+      - topic_configs: '{"gimbal_gyro", "gimbal_accl", "gimbal_quat", "robot_game_ref"}'
   # DR16 左上停机，左中独立，左下小陀螺（旋转量由右摇杆给出）。
   # 遥控上下线均先放松，恢复连接后重新拨档。当前不绑定发射使能。
-  - module: QDU-Robomaster/EventBinder
+  - module: FHU-RoboMaster/EventBinder
     id: event_binder
     args:
       - modules:

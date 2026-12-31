@@ -6,13 +6,12 @@
 
 ## 当前工程的构建与复现
 
-应用侧已经集成 RTT。当前工作区已应用[子模块回移补丁](../patches/libxr-v2.0.1-rtt.patch)，无需重复应用。补丁包含与回移代码匹配的 Terminal、STDIO 测试，目录遍历预期按 v2.0.1 RamFS 的字典序调整。
+应用侧已经集成 RTT。工程固定使用 LibXR 子模块提交 `526dad36`，其中已包含 RTT 驱动及配套的 Terminal、STDIO 测试。
 
-新检出工程并初始化子模块后，若 LibXR 是干净的 `5161373d`，从工程根目录依次执行以下命令，检查失败时停止。之后按第 5 节从 `libxr gen` 开始构建，跳过试验包的两份补丁。
+新检出工程后，在工程根目录初始化 LibXR。之后按第 5 节从 `libxr gen` 开始构建，跳过旧隔离试验的步骤。
 
 ```powershell
-git -C Middlewares/Third_Party/LibXR apply --check ../../../patches/libxr-v2.0.1-rtt.patch
-git -C Middlewares/Third_Party/LibXR apply ../../../patches/libxr-v2.0.1-rtt.patch
+git submodule update --init --recursive -- Middlewares/Third_Party/LibXR
 ```
 
 | 工程构建 | Flash | DTCMRAM | `_SEGGER_RTT` | 上行环 | 下行环 |
@@ -33,7 +32,7 @@ git -C Middlewares/Third_Party/LibXR apply ../../../patches/libxr-v2.0.1-rtt.pat
 这解释了栈大小和命令行为的关联。是否已经溢出，还需要水位、故障现场或溢出钩子记录。还有两项容易混淆的配置。
 
 - [User/libxr_config.yaml](../User/libxr_config.yaml#L6) 中 `software_timer.stack_depth` 原为 1024，已同步为 4096，避免 libxr 6.0.1 重新生成时缩栈。
-- [Core/Src/freertos.c](../Core/Src/freertos.c#L54) 的 `defaultTask` 有独立的 16384 字节栈。`configTIMER_TASK_STACK_DEPTH` 属于 FreeRTOS 原生定时器任务，二者都不控制 `libxr_timer_task`。
+- [Core/Src/freertos.c](../Core/Src/freertos.c#L55) 的 `defaultTask` 使用独立的栈，已从 16384 字节调整为 4096 字节（CubeMX 中为 1024 个 32 位栈单元）。`configTIMER_TASK_STACK_DEPTH` 属于 FreeRTOS 原生定时器任务，二者都不控制 `libxr_timer_task`。
 
 ## 2. 选定执行方式
 

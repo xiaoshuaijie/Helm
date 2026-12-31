@@ -1,0 +1,17 @@
+# https://raw.githubusercontent.com/FHU-RoboMaster/fhu-modules/main/index.yaml + CMD, DR16, EventBinder, Referee
+namespace: FHU-RoboMaster
+modules:
+  - https://github.com/FHU-RoboMaster/Chassis.git
+  - https://github.com/FHU-RoboMaster/CMD.git
+  - https://github.com/FHU-RoboMaster/DR16.git
+  - https://github.com/FHU-RoboMaster/EventBinder.git
+  - https://github.com/FHU-RoboMaster/Gimbal.git
+  - https://github.com/FHU-RoboMaster/InfantryLauncher.git
+  - https://github.com/FHU-RoboMaster/Motor.git
+  - https://github.com/FHU-RoboMaster/PowerControl.git
+  - https://github.com/FHU-RoboMaster/Referee.git
+  - https://github.com/FHU-RoboMaster/RMMotor.git
+  - https://github.com/FHU-RoboMaster/RMMotorAncient.git
+  - https://github.com/FHU-RoboMaster/SuperPower.git
+  - https://github.com/FHU-RoboMaster/SynergeticGimbal.git
+  - https://github.com/FHU-RoboMaster/VanguardDMMotor.git

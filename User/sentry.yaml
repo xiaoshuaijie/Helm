@@ -8,14 +8,14 @@ modules:
       - alarm_freq: 1500
       - alarm_duration: 300
       - alarm_delay: 300
-  - module: QDU-Robomaster/CMD
+  - module: FHU-RoboMaster/CMD
     id: cmd
     args:
       - mode: CMD::Mode::CMD_OP_CTRL
       - chassis_cmd_topic_name: "chassis_cmd"
       - gimbal_cmd_topic_name: "gimbal_cmd"
       - launcher_cmd_topic_name: "launcher_cmd"
-  - module: QDU-Robomaster/DR16
+  - module: FHU-RoboMaster/DR16
     id: dr16
     args:
       - uart: uart5
@@ -23,6 +23,7 @@ modules:
       - param:
           task_stack_depth_uart: 2048
           thread_priority_uart: LibXR::Thread::Priority::HIGH
+      - data_topic: "dr16_data"
   # CAN1、CAN2 的 1 Mbps 标称速率由 CubeMX 配置。
   # CAN2 驱动组 0x200，ID 1..4 依次为右后 / 左后 / 右前 / 左前。
   - module: FHU-RoboMaster/RMMotor
@@ -122,7 +123,7 @@ modules:
           kp_max: 500.0f
           kd_max: 5.0f
           timeout_ms: 50
-  - module: QDU-Robomaster/Referee
+  - module: FHU-RoboMaster/Referee
     id: referee
     args:
       - uart: usart1
@@ -149,7 +150,7 @@ modules:
       - motor_count_3508: 4
       - motor_count_6020: 0
   # USART2、USART3 是独立的 RS485 总线（2 Mbps、8N1、硬件 DE），两台从机均可用 ID 1。
-  # 两台 DM-IMU 需预设为 1000 Hz 主动上报角速度和欧拉角，主控只接收。
+  # 设备端预设 1 ms 主动上报。头部输出加速度、角速度、欧拉角和四元数 (0x0F)，大轴保持角速度和欧拉角 (0x06)。
   - module: xiaoshuaijie/DMimu
     id: dmimu
     args:
@@ -167,13 +168,13 @@ modules:
           de_baudrate: 2000000 # 仅软件 DE 使用，硬件 DE 的线速由 CubeMX 设置
           enable_auto_cycle: false
           enable_zero_reboot_recovery: false
-          accel_in_g: true
+          accel_in_g: false # 视觉端使用 m/s²
           # 假设 DM-IMU 与云台同轴，俯仰反馈取 Y 轴，偏航反馈取 Z 轴。
           rotation: '{1.0f, 0.0f, 0.0f, 0.0f}'
-          accl_topic_name: nullptr
-          gyro_topic_name: "dmimu_gyro"
+          accl_topic_name: "gimbal_accl"
+          gyro_topic_name: "gimbal_gyro"
           euler_topic_name: "dmimu_euler"
-          quat_topic_name: nullptr
+          quat_topic_name: "gimbal_quat"
           task_stack_depth: 2560
           thread_priority: LibXR::Thread::Priority::HIGH
           cmd_name: "dmimu"
@@ -228,25 +229,23 @@ modules:
             small_zero: 3.2581754f
             small_min: 2.8881754f
             small_max: 3.7681754f
-            # 大轴读 position（带符号）。车载电脑会挡住大轴，以下是硬保护边界。
-            # 大轴随动在两端各内收 0.05 rad 处停止向外驱动。
+            # 改装后的大轴机构和线束允许整圈旋转。无限位时两端必须为 0。
             big_zero: 1.4283972f
-            big_min: 0.231395f
-            big_max: 2.0744047f
-            big_unlimited: false
-            # false 直接填回绕读数。多圈行程才设 true 并填带圈数的绝对位置。
+            big_min: 0.0f
+            big_max: 0.0f
+            big_unlimited: true
             big_limits_unwrapped: false
-            # 直驱，反馈在 ±π 回绕，零点和边界可以分处回绕点两侧。
+            # 直驱，反馈在 ±π 回绕，保留底盘随动所用的机械零点。
             big_ratio: 1.0f
             big_period: 6.2831853f
             # 手动转动时两轴与头部航向同向，仍须恢复大轴 IMU 并验证闭环方向。
             follow_sign: 1.0f
             deadband: 0.03f
-            # Pitch 读 abs_angle.value_，实测编码器与头部 IMU 俯仰角、Y 轴角速度反向。实测边界 5.666564 / 6.086018 rad。
+            # Pitch 读 abs_angle.value_，实测编码器与头部 IMU 俯仰角、Y 轴角速度反向。实测边界 5.356311 / 6.077677 rad。
             # 两端各内收约 0.02 rad，带载制动余量待验证。
             pit_zero: 5.718816f
-            pit_min: 5.687f
-            pit_max: 6.066f
+            pit_min: 5.376312f
+            pit_max: 6.057676f
             pit_sign: -1.0f
             yaw_rate: 1.0f
             pit_rate: 1.0f
@@ -257,14 +256,27 @@ modules:
             # 大轴初始值仅供台架标定。外环限速 rad/s，内环限力矩 N·m。
             pid_big_follow: '{1.0f, 4.0f, 0.0f, 0.0f, 0.0f, 1.0f, false}'
             pid_big_omega: '{1.0f, 0.75f, 0.0f, 0.0f, 0.0f, 0.45f, false}'
+            # 待上位机周期、HOLD 和扫描参数完成台架标定后再启用。
+            auto_enabled: false
+            auto_timeout_us: 0
+            j_yaw: 0.0f
+            j_pit: 0.0f
+            patrol_yaw_rate: 0.0f
+            patrol_range: 0.0f
+            patrol_omega: 0.0f
+            pid_big_hold: '{}'
+            pit_max_torque: 10.0f
+            big_max_torque: 10.0f
           command_topic: "gimbal_cmd"
           head_euler_topic: "dmimu_euler"
-          head_gyro_topic: "dmimu_gyro"
+          head_gyro_topic: "gimbal_gyro"
           big_euler_topic: "dmimu2_euler"
           big_gyro_topic: "dmimu2_gyro"
           yaw_topic: "yawmotor_angle"
           pitch_topic: "pitchmotor_angle"
           status_topic: "synergetic_status"
+          dr16_topic: "dr16_data"
+          auto_topic: "synergetic_auto_cmd"
       - thread_name: "Synergetic"
       - task_stack_depth: 4096
       - thread_priority: LibXR::Thread::Priority::HIGH
@@ -351,7 +363,7 @@ modules:
           thread_priority: LibXR::Thread::Priority::HIGH
           launcher_cmd_topic_name: "launcher_cmd"
           launcher_ref_topic_name: "launcher_ref"
-  # 当前没有 HostData，CDC2 仅接收 Referee 已创建的多发布者雷达话题。
+  # CDC2 下行仍只接收 Referee 已创建的多发布者雷达话题。
   - module: xrobot-org/SharedTopic
     id: sharedtopic
     args:
@@ -360,9 +372,16 @@ modules:
       - uart_name: "usb_otg_hs_cdc2"
       - buffer_size: 512
       - topic_configs: '{"radar_ref"}'
-  # 左上直接停机，左中跟随大轴，左下请求小陀螺。运行档由云台联锁后转发。
+  # CDC2 上行直接转发头部 IMU 和裁判摘要，保留发布时的 MCU 时间戳。
+  - module: xrobot-org/SharedTopicClient
+    id: autoaim_uplink
+    args:
+      - uart: usb_otg_hs_cdc2
+      - slot_count: 8
+      - topic_configs: '{"gimbal_gyro", "gimbal_accl", "gimbal_quat", "robot_game_ref"}'
+  # 左上直接停机，左中跟随大轴，左下云台独立运行。运行档由云台联锁后转发。
   # 遥控上下线均先放松，恢复连接后重新拨档。当前不绑定发射使能。
-  - module: QDU-Robomaster/EventBinder
+  - module: FHU-RoboMaster/EventBinder
     id: event_binder
     args:
       - modules:
@@ -386,38 +405,35 @@ modules:
                       - DR16::SwitchPos::DR16_SW_L_POS_TOP
                       - "launcher"
                       - InfantryLauncher::LauncherEvent::SET_FRICMODE_RELAX
-            # 左拨杆中档，手动控制、底盘跟随
-              # bindings
+            # 右拨杆只请求云台本地来源，CMD 固定 OP。
           -   -   -   - "dr16"
-                      - DR16::SwitchPos::DR16_SW_L_POS_MID
-                      - "cmd"
-                      - CMD::Mode::CMD_OP_CTRL
-                  -   - "dr16"
                       - DR16::SwitchPos::DR16_SW_L_POS_MID
                       - "gimbal"
                       - SynergeticGimbal::Mode::FOLLOW
-            # 左拨杆下档，手动控制、小陀螺
-              # bindings
-          -   -   -   - "dr16"
-                      - DR16::SwitchPos::DR16_SW_L_POS_BOT
-                      - "cmd"
-                      - CMD::Mode::CMD_OP_CTRL
                   -   - "dr16"
                       - DR16::SwitchPos::DR16_SW_L_POS_BOT
                       - "gimbal"
-                      - SynergeticGimbal::Mode::CONTINUOUS
-            # 首次闭环成功后才允许底盘动作，故障或放松时撤销。
+                      - SynergeticGimbal::Mode::AUTOPATROL
+                  -   - "dr16"
+                      - DR16::SwitchPos::DR16_SW_R_POS_TOP
+                      - "gimbal"
+                      - SynergeticGimbal::Source::MANUAL
+                  -   - "dr16"
+                      - DR16::SwitchPos::DR16_SW_R_POS_MID
+                      - "gimbal"
+                      - SynergeticGimbal::Source::AUTO_MID
+                  -   - "dr16"
+                      - DR16::SwitchPos::DR16_SW_R_POS_BOT
+                      - "gimbal"
+                      - SynergeticGimbal::Source::AUTO_BOT
+            # 唯一的底盘运行许可，三轴成功下发后通知。
           -   -   -   - "gimbal"
-                      - SynergeticGimbal::Signal::INACTIVE
+                      - SynergeticGimbal::Signal::CHASSIS_RELAX
                       - "chassis"
                       - Chassis<Omni>::ChassisMode::RELAX
                   -   - "gimbal"
-                      - SynergeticGimbal::Signal::FOLLOW_READY
+                      - SynergeticGimbal::Signal::CHASSIS_FOLLOW
                       - "chassis"
                       - Chassis<Omni>::ChassisMode::FOLLOW
-                  -   - "gimbal"
-                      - SynergeticGimbal::Signal::CONTINUOUS_READY
-                      - "chassis"
-                      - Chassis<Omni>::ChassisMode::ROTOR
 settings:
   monitor_sleep_ms: 1000

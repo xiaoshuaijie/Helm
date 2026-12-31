@@ -2,19 +2,21 @@ xrobot: 1.0.1
 modules:
   - xrobot-org/BMI088@same-or-dev
   - xrobot-org/TiltAHRS@same-or-dev
-  - QDU-Robomaster/DR16@same-or-dev
-  - QDU-Robomaster/CMD@same-or-dev
+  - FHU-RoboMaster/DR16@same-or-dev
+  - FHU-RoboMaster/CMD@same-or-dev
   - FHU-RoboMaster/Motor@same-or-dev
   - FHU-RoboMaster/RMMotor@same-or-dev
-  - QDU-Robomaster/EventBinder@same-or-dev
+  - FHU-RoboMaster/EventBinder@same-or-dev
   - FHU-RoboMaster/VanguardDMMotor@same-or-dev
   - FHU-RoboMaster/Chassis@same-or-dev
   - FHU-RoboMaster/Gimbal@same-or-dev
   - FHU-RoboMaster/InfantryLauncher@same-or-dev
-  - QDU-Robomaster/Referee@same-or-dev
+  - FHU-RoboMaster/Referee@same-or-dev
   - xrobot-org/SharedTopic@same-or-dev
   - xrobot-org/BuzzerAlarm@same-or-dev
   - FHU-RoboMaster/RMMotorAncient@same-or-dev
   - xiaoshuaijie/DMimu@same-or-dev
   - FHU-RoboMaster/SynergeticGimbal@same-or-dev
   - xiaoshuaijie/AutoGimbal@same-or-dev
+  - xiaoshuaijie/AutoSynergeticGimbal@same-or-dev
+  - xrobot-org/SharedTopicClient@same-or-dev

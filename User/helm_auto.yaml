@@ -1,0 +1,405 @@
+# XRobot 用单引号标记 C++ 表达式，双引号标记字符串。
+# prettier-ignore
+modules:
+  - module: xrobot-org/BuzzerAlarm
+    id: buzzer
+    args:
+      - pwm: pwm_tim12_ch2
+      - alarm_freq: 1500
+      - alarm_duration: 300
+      - alarm_delay: 300
+  - module: FHU-RoboMaster/CMD
+    id: cmd
+    args:
+      - mode: CMD::Mode::CMD_OP_CTRL
+      - chassis_cmd_topic_name: "chassis_cmd"
+      - gimbal_cmd_topic_name: "gimbal_cmd"
+      - launcher_cmd_topic_name: "launcher_cmd"
+  - module: FHU-RoboMaster/DR16
+    id: dr16
+    args:
+      - uart: uart5
+      - cmd: cmd
+      - param:
+          task_stack_depth_uart: 2048
+          thread_priority_uart: LibXR::Thread::Priority::HIGH
+  # CAN2 驱动组 0x200，ID 1..4 依次为 FL / FR / RR / RL。
+  - module: FHU-RoboMaster/RMMotor
+    id: motor_drive_0
+    args:
+      - can_bus: can2
+      - param:
+          model: RMMotor::Model::MOTOR_M3508
+          reverse: true
+          feedback_id: 0x201
+  - module: FHU-RoboMaster/RMMotor
+    id: motor_drive_1
+    args:
+      - can_bus: can2
+      - param:
+          model: RMMotor::Model::MOTOR_M3508
+          reverse: false
+          feedback_id: 0x202
+  - module: FHU-RoboMaster/RMMotor
+    id: motor_drive_2
+    args:
+      - can_bus: can2
+      - param:
+          model: RMMotor::Model::MOTOR_M3508
+          reverse: false
+          feedback_id: 0x203
+  - module: FHU-RoboMaster/RMMotor
+    id: motor_drive_3
+    args:
+      - can_bus: can2
+      - param:
+          model: RMMotor::Model::MOTOR_M3508
+          reverse: true
+          feedback_id: 0x204
+  # CAN1 舵向电流帧 0x1FE，ID 1..4 依次为 FL / FR / RR / RL。零点见 chassis 的 steer_zero_0..3。
+  - module: FHU-RoboMaster/RMMotor
+    id: motor_steer_0
+    args:
+      - can_bus: can1
+      - param:
+          model: RMMotor::Model::MOTOR_GM6020
+          reverse: false
+          feedback_id: 0x205
+  - module: FHU-RoboMaster/RMMotor
+    id: motor_steer_1
+    args:
+      - can_bus: can1
+      - param:
+          model: RMMotor::Model::MOTOR_GM6020
+          reverse: false
+          feedback_id: 0x206
+  - module: FHU-RoboMaster/RMMotor
+    id: motor_steer_2
+    args:
+      - can_bus: can1
+      - param:
+          model: RMMotor::Model::MOTOR_GM6020
+          reverse: false
+          feedback_id: 0x207
+  - module: FHU-RoboMaster/RMMotor
+    id: motor_steer_3
+    args:
+      - can_bus: can1
+      - param:
+          model: RMMotor::Model::MOTOR_GM6020
+          reverse: false
+          feedback_id: 0x208
+  # CAN1 Yaw，ID 5，使用 0x2FE 电流帧。
+  - module: FHU-RoboMaster/RMMotor
+    id: motor_yaw
+    args:
+      - can_bus: can1
+      - param:
+          model: RMMotor::Model::MOTOR_GM6020
+          reverse: false
+          feedback_id: 0x209
+  # CAN3 Pitch，ID 2，独立发送 0x1FE 电流帧。
+  - module: FHU-RoboMaster/RMMotor
+    id: motor_pit
+    args:
+      - can_bus: can3
+      - param:
+          model: RMMotor::Model::MOTOR_GM6020
+          reverse: true
+          feedback_id: 0x206
+  # CAN3 左右摩擦轮 ID 1、2，均更新后合发 0x200 电流帧。
+  - module: FHU-RoboMaster/RMMotor
+    id: motor_fric_0
+    args:
+      - can_bus: can3
+      - param:
+          model: RMMotor::Model::MOTOR_M3508
+          reverse: false
+          feedback_id: 0x201
+  - module: FHU-RoboMaster/RMMotor
+    id: motor_fric_1
+    args:
+      - can_bus: can3
+      - param:
+          model: RMMotor::Model::MOTOR_M3508
+          reverse: true
+          feedback_id: 0x202
+  # CAN2 拨弹，ID 6，控制帧 0x1FF，沿用发射模块的动态相对零点。
+  - module: FHU-RoboMaster/RMMotor
+    id: motor_trig
+    args:
+      - can_bus: can2
+      - param:
+          model: RMMotor::Model::MOTOR_M2006
+          reverse: false
+          feedback_id: 0x206
+  - module: FHU-RoboMaster/Referee
+    id: referee
+    args:
+      - uart: usart1
+      - cmd: '&cmd'
+      - param:
+          task_stack_depth_uart: 2048
+          baudrate: 115200
+          referee_chassis_tp_name: "chassis_ref"
+          referee_launcher_tp_name: "launcher_ref"
+          referee_robot_game_tp_name: "robot_game_ref"
+          referee_radar_tp_name: "radar_ref"
+          thread_priority_uart: LibXR::Thread::Priority::MEDIUM
+  - module: FHU-RoboMaster/SuperPower
+    id: superpower
+    args:
+      - can_bus: can1
+      - chassis_ref_topic_name: "chassis_ref"
+  - module: FHU-RoboMaster/PowerControl
+    id: power_control
+    args:
+      - super_power: superpower
+      - is_helm: true
+      - chassis_static_power_loss: 3.5f
+      - motor_count_3508: 4
+      - motor_count_6020: 4
+  # USART2 由 CubeMX 配置为 2 Mbps、8N1、硬件 DE。保持串口配置并由外设控制方向。
+  - module: xiaoshuaijie/DMimu
+    id: dmimu
+    args:
+      - uart: usart2
+      - ramfs: '&ramfs'
+      - de_pin: nullptr
+      - param:
+          slave_id: 1
+          retry: 2
+          timeout_ms: 15
+          auto_cycle_gap_ms: 1  # 只校验设备已设置的 1000 Hz 上报周期
+          active_stop_timeout_ms: 100
+          offline_timeout_ms: 250
+          baudrate: 0
+          de_baudrate: 2000000 # 仅软件 DE 使用，硬件 DE 的线速由 CubeMX 设置
+          enable_auto_cycle: false
+          enable_zero_reboot_recovery: false
+          accel_in_g: false  # 上位机使用 m/s²
+          # 假设 DM-IMU 与云台同轴，俯仰反馈取 Y 轴，偏航反馈取 Z 轴。
+          rotation: '{1.0f, 0.0f, 0.0f, 0.0f}'
+          accl_topic_name: "gimbal_accl"
+          gyro_topic_name: "gimbal_gyro"
+          euler_topic_name: "dmimu_euler"
+          quat_topic_name: "gimbal_quat"
+          task_stack_depth: 2560
+          thread_priority: LibXR::Thread::Priority::HIGH
+          cmd_name: "dmimu"
+          poll_mask: 0
+          enable_active_pair: false
+          active_rx_only: true  # 按组尾接收实际数据，只发布配置了名称的 Topic
+  # 云台使用 DM-IMU，底盘保留 BMI088 和 TiltAHRS。AutoGimbal 先于 Helm 创建 yawmotor_angle。
+  # 左拨杆上档放松，中档和下档进入常规控制。
+  - module: xiaoshuaijie/AutoGimbal
+    id: gimbal
+    args:
+      - cmd: cmd
+      - motor_pit: motor_pit
+      - motor_yaw: motor_yaw
+      - param:
+          task_stack_depth: 3072
+          pid_yaw_angle: '{1.0f, 5.0f, 0.0f, 0.0f, 0.0f, 5.0f, true}'
+          pid_yaw_omega: '{1.0f, 0.32f, 0.22f, 0.0f, 0.60f, 2.4f, false}'
+          pid_pit_angle: '{1.0f, 8.0f, 0.0f, 0.0f, 0.0f, 10.0f, false}'
+          pid_pit_omega: '{1.0f, 0.35f, 0.5f, 0.0f, 0.357f, 2.5f, false}'
+          # 俯仰限位和两轴零点均为电机绝对角（rad）。
+          pit_max_angle: 2.2580197
+          pit_min_angle: 1.658233
+          pit_lc: 0.0f
+          pit_theta: 0.0f
+          yaw_k: 0.0f
+          j_pit: 0.0f
+          j_yaw: 0.0f
+          pit_zero: 1.9558252
+          yaw_zero: 1.8246702
+          patrol_range: 0.0f
+          patrol_omega: 0.0f
+          reverse_flag: true
+          thread_priority: LibXR::Thread::Priority::HIGH
+          euler_topic_name: "dmimu_euler"
+          gyro_topic_name: "gimbal_gyro"
+          gimbal_cmd_topic_name: "gimbal_cmd"
+          # 各轴 false 使用串级 PID，true 使用 MBC + ESO。更改后重新生成、编译和烧录。
+          # 填入实测模型再启用。如所选模型无效，两轴均回退到 PID。
+          mbc:
+            enable_pit: false
+            enable_yaw: false
+            j_pit: 0.0f  # 启用 Pitch 前填入正惯量，单位 kg·m²
+            j_yaw0: 0.0f  # 启用 Yaw 或 Pitch 耦合前须大于 hypot(j_yaw_c2, j_yaw_s2)
+            j_yaw_c2: 0.0f
+            j_yaw_s2: 0.0f
+            pit_kp: 324.0f
+            pit_kd: 28.8f
+            pit_wo: 30.0f
+            pit_wmax: 6.0f
+            yaw_kp: 324.0f
+            yaw_kd: 28.8f
+            yaw_wo: 30.0f
+            yaw_wmax: 8.0f
+            pit_b: 0.0f
+            pit_tc: 0.0f
+            yaw_b: 0.0f
+            yaw_tc: 0.0f
+            fric_eps: 0.15f
+            pit_torque_max: 2.2f  # GM6020 力矩请求限幅（N·m），实机校准前不要启用
+            yaw_torque_max: 2.2f
+            pit_yaw_acc: 0.0f
+            base_tau: 0.0f
+            coupling: false
+  # Helm.hpp 的 0..3 为 RL / RR / FR / FL，驱动和舵向必须成对重排。
+  - module: FHU-RoboMaster/Chassis
+    id: chassis
+    template_args:
+      - Helm
+    args:
+      - motor_wheel_0: motor_drive_3
+      - motor_wheel_1: motor_drive_2
+      - motor_wheel_2: motor_drive_1
+      - motor_wheel_3: motor_drive_0
+      - motor_steer_0: '&motor_steer_3'
+      - motor_steer_1: '&motor_steer_2'
+      - motor_steer_2: '&motor_steer_1'
+      - motor_steer_3: '&motor_steer_0'
+      - cmd: cmd
+      - power_control: power_control
+      - referee: referee
+      - task_stack_depth: 4096
+      - param:
+          chassis_param:
+            wheel_radius: 0.0525f
+            wheel_to_center: 0.224244f
+            gravity_height: 0.0f
+            reduction_ratio: 19.2032f
+            wheel_resistance: 0.0f
+            error_compensation: 0.0f
+            gravity: 0.0f
+            length: 0.3171285f
+            width: 0.3171285f
+            rotor_speed_scale: 1.0f
+            rotor_omega_min_scale: 0.55f
+            rotor_buffer_low_j: 35.0f
+            rotor_buffer_high_j: 70.0f
+            rotor_scale_lpf_alpha: 0.2f
+          pid_follow: '{-1.0f, 0.60f, 0.0f, 0.0f, 0.0f, 0.25f, true}'
+          pid_velocity_x: '{}'
+          pid_velocity_y: '{}'
+          pid_omega: '{}'
+          # 沿用原舵轮工程换算的 PID，切换电流控制后需实机复核舵向增益和限幅。
+          pid_wheel_speed_0: '{1.0f, 0.00366f, 0.00732f, 0.0f, 1.0f, 2.0f, false}'
+          pid_wheel_speed_1: '{1.0f, 0.00366f, 0.00732f, 0.0f, 1.0f, 2.0f, false}'
+          pid_wheel_speed_2: '{1.0f, 0.00366f, 0.00732f, 0.0f, 1.0f, 2.0f, false}'
+          pid_wheel_speed_3: '{1.0f, 0.00366f, 0.00732f, 0.0f, 1.0f, 2.0f, false}'
+          pid_steer_angle_0: '{1.0f, 72.0f, 0.0f, 0.0f, 0.0f, 15.0f, true}'
+          pid_steer_angle_1: '{1.0f, 72.0f, 0.0f, 0.0f, 0.0f, 15.0f, true}'
+          pid_steer_angle_2: '{1.0f, 72.0f, 0.0f, 0.0f, 0.0f, 15.0f, true}'
+          pid_steer_angle_3: '{1.0f, 72.0f, 0.0f, 0.0f, 0.0f, 15.0f, true}'
+          pid_steer_speed_0: '{1.0f, 0.092f, 0.0283f, 0.0f, 0.3f, 0.9f, false}'
+          pid_steer_speed_1: '{1.0f, 0.092f, 0.0283f, 0.0f, 0.3f, 0.9f, false}'
+          pid_steer_speed_2: '{1.0f, 0.092f, 0.0283f, 0.0f, 0.3f, 0.9f, false}'
+          pid_steer_speed_3: '{1.0f, 0.092f, 0.0283f, 0.0f, 0.3f, 0.9f, false}'
+          thread_priority: LibXR::Thread::Priority::HIGH
+          chassis_cmd_topic_name: "chassis_cmd"
+          chassis_ref_topic_name: "chassis_ref"
+          gimbal_euler_topic_name: "chassis_euler"
+      # 舵向零点（rad），按底盘轮位排列，与上面的 motor_steer_0..3 一一对应。
+      - steer_zero_0: 3.07179666f  # 左后
+      - steer_zero_1: 1.46418476f  # 右后
+      - steer_zero_2: 1.54011679f  # 右前
+      - steer_zero_3: 3.59871912f  # 左前
+  - module: FHU-RoboMaster/InfantryLauncher
+    id: launcher
+    args:
+      - motor_fric_0: motor_fric_0
+      - motor_fric_1: motor_fric_1
+      - motor_trig: motor_trig
+      - cmd: cmd
+      - referee: '&referee'
+      - param:
+          task_stack_depth: 4096
+          pid_param_trig_angle: '{1.0f, 4000.0f, 0.0f, 0.0f, 0.0f, 4000.0f, false}'
+          pid_param_trig_speed: '{1.0f, 0.0012f, 0.0005f, 0.0f, 1.0f, 1.0f, false}'
+          pid_param_fric_speed_0: '{1.0f, 0.002f, 0.0f, 0.0f, 0.0f, 1.0f, false}'
+          pid_param_fric_speed_1: '{1.0f, 0.002f, 0.0f, 0.0f, 0.0f, 1.0f, false}'
+          launcher_param:
+            fric1_setpoint_speed: 6500.0f
+            target_bullet_speed: 25.0f
+            bullet_speed_tolerance: 1.5f
+            trig_gear_ratio: 36.0f
+            num_trig_tooth: 10
+          thread_priority: LibXR::Thread::Priority::HIGH
+          launcher_cmd_topic_name: "launcher_cmd"
+          launcher_ref_topic_name: "launcher_ref"
+  # CDC2 下行仅接收 Referee 已创建的多发布者雷达话题。
+  - module: xrobot-org/SharedTopic
+    id: sharedtopic
+    args:
+      - uart: usb_otg_hs_cdc2
+      - ramfs: ramfs
+      - uart_name: "usb_otg_hs_cdc2"
+      - buffer_size: 512
+      - topic_configs: '{"radar_ref"}'
+  # 头部 IMU 的欧拉角留在板上，另外三项和裁判摘要通过 CDC2 上报。
+  - module: xrobot-org/SharedTopicClient
+    id: autoaim_uplink
+    args:
+      - uart: usb_otg_hs_cdc2
+      - slot_count: 8
+      - topic_configs: '{"gimbal_gyro", "gimbal_accl", "gimbal_quat", "robot_game_ref"}'
+  # DR16 左上停机，左中独立，左下小陀螺（旋转量由右摇杆给出）。
+  # 遥控上下线均先放松，恢复连接后重新拨档。当前不绑定发射使能。
+  - module: FHU-RoboMaster/EventBinder
+    id: event_binder
+    args:
+      - modules:
+          - '{"dr16", dr16}'
+          - '{"cmd", cmd}'
+          - '{"chassis", chassis}'
+          - '{"gimbal", gimbal}'
+          - '{"launcher", launcher}'
+      - event_binding_groups:
+            # 左拨杆上档，停机
+              # bindings
+          -   -   -   - "dr16" # source_module
+                      - DR16::SwitchPos::DR16_SW_L_POS_TOP # source_event
+                      - "chassis" # target_module
+                      - Chassis<Helm>::ChassisMode::RELAX # target_event
+                  -   - "dr16" # source_module
+                      - DR16::SwitchPos::DR16_SW_L_POS_TOP # source_event
+                      - "gimbal" # target_module
+                      - AutoGimbalEvent::SET_MODE_RELAX # target_event
+                  -   - "dr16" # source_module
+                      - DR16::SwitchPos::DR16_SW_L_POS_TOP # source_event
+                      - "launcher" # target_module
+                      - InfantryLauncher::LauncherEvent::SET_FRICMODE_RELAX # target_event
+            # 左拨杆中档，手动控制、底盘独立、云台正常控制
+              # bindings
+          -   -   -   - "dr16" # source_module
+                      - DR16::SwitchPos::DR16_SW_L_POS_MID # source_event
+                      - "cmd" # target_module
+                      - CMD::Mode::CMD_OP_CTRL # target_event
+                  -   - "dr16" # source_module
+                      - DR16::SwitchPos::DR16_SW_L_POS_MID # source_event
+                      - "chassis" # target_module
+                      - Chassis<Helm>::ChassisMode::FOLLOW # target_event
+                  -   - "dr16" # source_module
+                      - DR16::SwitchPos::DR16_SW_L_POS_MID # source_event
+                      - "gimbal" # target_module
+                      - AutoGimbalEvent::SET_MODE_COMMON # target_event
+            # 左拨杆下档，手动控制、小陀螺、云台正常控制
+              # bindings
+          -   -   -   - "dr16" # source_module
+                      - DR16::SwitchPos::DR16_SW_L_POS_BOT # source_event
+                      - "cmd" # target_module
+                      - CMD::Mode::CMD_OP_CTRL # target_event
+                  -   - "dr16" # source_module
+                      - DR16::SwitchPos::DR16_SW_L_POS_BOT # source_event
+                      - "chassis" # target_module
+                      - Chassis<Helm>::ChassisMode::ROTOR # target_event
+                  -   - "dr16" # source_module
+                      - DR16::SwitchPos::DR16_SW_L_POS_BOT # source_event
+                      - "gimbal" # target_module
+                      - AutoGimbalEvent::SET_MODE_COMMON # target_event
+settings:
+  monitor_sleep_ms: 1000

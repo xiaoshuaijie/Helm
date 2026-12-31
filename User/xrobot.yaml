@@ -6,14 +6,14 @@ modules:
       - alarm_freq: 1500
       - alarm_duration: 300
       - alarm_delay: 300
-  - module: QDU-Robomaster/CMD
+  - module: FHU-RoboMaster/CMD
     id: cmd
     args:
       - mode: CMD::Mode::CMD_OP_CTRL
       - chassis_cmd_topic_name: "chassis_cmd"
       - gimbal_cmd_topic_name: "gimbal_cmd"
       - launcher_cmd_topic_name: "launcher_cmd"
-  - module: QDU-Robomaster/DR16
+  - module: FHU-RoboMaster/DR16
     id: dr16
     args:
       - uart: uart5
@@ -145,7 +145,7 @@ modules:
           model: RMMotor::Model::MOTOR_M2006
           reverse: false
           feedback_id: 0x206
-  - module: QDU-Robomaster/Referee
+  - module: FHU-RoboMaster/Referee
     id: referee
     args:
       - uart: usart1
@@ -341,7 +341,7 @@ modules:
       - topic_configs: '{"radar_ref"}'
   # DR16 左上停机，左中独立，左下小陀螺（旋转量由右摇杆给出）。
   # 遥控上下线均先放松，恢复连接后重新拨档。当前不绑定发射使能。
-  - module: QDU-Robomaster/EventBinder
+  - module: FHU-RoboMaster/EventBinder
     id: event_binder
     args:
       - modules:
